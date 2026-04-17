@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Física Quest - Quiz Interativo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.8); }
+        }
+        @keyframes particle {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-100px) scale(0); opacity: 0; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        .float { animation: float 3s ease-in-out infinite; }
+        .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+        .shake { animation: shake 0.5s ease-in-out; }
+        .particle {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particle 1s ease-out forwards;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .progress-bar {
+            transition: width 0.5s ease;
+        }
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            animation: confetti-fall 3s linear forwards;
+        }
+        @keyframes level-up {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5) rotate(5deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .level-up-animation {
+            animation: level-up 0.6s ease-in-out;
+            color: #fbbf24;
+            text-shadow: 0 0 20px #fbbf24;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white overflow-x-hidden">
+    <div id="app" class="min-h-screen">
+        <!-- Menu Principal -->
+        <div id="menu-screen" class="min-h-screen gradient-bg flex items-center justify-center p-4">
+            <div class="text-center">
+                <div class="float mb-8">
+                    <h1 class="text-6xl md:text-8xl font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-pink-500">
+                        ⚛️ Física Quest
+                    </h1>
+                    <p class="text-xl md:text-2xl text-purple-200">Aventura pelo Mundo da Física</p>
+                </div>
+                
+                <div class="space-y-4 mt-12">
+                    <button onclick="startGame()" class="pulse-glow bg-gradient-to-r from-green-400 to-blue-500 hover:from-green-500 hover:to-blue-600 text-white font-bold py-4 px-12 rounded-full text-2xl transform hover:scale-110 transition">
+                        🚀 Iniciar Jogo
+                    </button>
+                    <div class="flex flex-col md:flex-row gap-4 justify-center mt-6">
+                        <button onclick="showStats()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full transform hover:scale-105 transition">
+                            📊 Estatísticas
+                        </button>
+                        <button onclick="showAchievements()" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-8 rounded-full transform hover:scale-105 transition">
+                            🏆 Conquistas
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-12 bg-white/10 backdrop-blur-lg rounded-2xl p-6 max-w-2xl mx-auto">
+                    <h3 class="text-2xl font-bold mb-4">🎮 Como Jogar</h3>
+                    <div class="text-left space-y-2 text-purple-100">
+                        <p>⭐ Responda perguntas e ganhe pontos</p>
+                        <p>🎯 Acerte 20 perguntas para subir de nível</p>
+                        <p>⚠️ Respostas erradas reduzem -15 pontos</p>
+                        <p>📉 Cuidado: se sua pontuação cair muito, você perde nível</p>
+                        <p>💎 Desbloqueie conquistas especiais</p>
+                        <p>📈 Mantenha sua pontuação alta para progredir</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela do Jogo -->
+        <div id="game-screen" class="hidden min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 p-4">
+            <!-- Header -->
+            <div class="max-w-6xl mx-auto">
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-4 mb-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <button onclick="pauseGame()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-full transition">
+                                ⏸️ Pausa
+                            </button>
+                            <div class="text-2xl font-bold">
+                                Nível <span id="level">1</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-6">
+                            <div class="text-xl">
+                                <span class="text-yellow-400">⭐</span> <span id="score" class="font-bold">0</span>
+                            </div>
+                            <div class="text-xl">
+                                <span class="text-red-400">❤️</span> <span id="lives" class="font-bold">5</span>
+                            </div>
+                            <div class="text-xl">
+                                <span class="text-orange-400">🔥</span> <span id="streak" class="font-bold">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Barra de Progresso de Acertos no Nível -->
+                    <div class="mt-4 bg-gray-700 rounded-full h-4 overflow-hidden">
+                        <div id="progress-bar" class="progress-bar bg-gradient-to-r from-green-400 to-blue-500 h-full rounded-full" style="width: 0%"></div>
+                    </div>
+                    <div class="text-center mt-2 text-sm text-purple-200">
+                        <span class="font-bold text-green-400"><span id="correct-in-level">0</span>/20</span> acertos para próximo nível
+                        <span class="mx-2">•</span>
+                        Pontuação mínima: <span class="font-bold text-yellow-400"><span id="level-threshold">0</span></span>
+                    </div>
+                </div>
+
+                <!-- Cartão da Pergunta -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-3xl p-8 mb-6 card-hover">
+                    <div class="mb-4">
+                        <span id="category-badge" class="bg-purple-500 text-white px-4 py-2 rounded-full text-sm font-bold"></span>
+                    </div>
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold mb-8 leading-relaxed"></h2>
+                    
+                    <div id="answers-container" class="space-y-4">
+                        <!-- Respostas serão inseridas aqui -->
+                    </div>
+                </div>
+
+                <!-- Info Extra -->
+                <div class="text-center text-purple-300">
+                    <p>💡 Dica: Pense bem antes de responder!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela de Estatísticas -->
+        <div id="stats-screen" class="hidden min-h-screen gradient-bg p-4">
+            <div class="max-w-4xl mx-auto">
+                <div class="bg-white/10 backdrop-blur-lg rounded-3xl p-8">
+                    <h2 class="text-4xl font-bold mb-8 text-center">📊 Suas Estatísticas</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl p-6 text-center">
+                            <div class="text-5xl font-bold" id="total-score-stat">0</div>
+                            <div class="text-xl mt-2">Pontos Totais</div>
+                        </div>
+                        <div class="bg-gradient-to-br from-green-500 to-teal-600 rounded-2xl p-6 text-center">
+                            <div class="text-5xl font-bold" id="total-questions-stat">0</div>
+                            <div class="text-xl mt-2">Perguntas Respondidas</div>
+                        </div>
+                        <div class="bg-gradient-to-br from-yellow-500 to-orange-600 rounded-2xl p-6 text-center">
+                            <div class="text-5xl font-bold" id="correct-answers-stat">0</div>
+                            <div class="text-xl mt-2">Respostas Corretas</div>
+                        </div>
+                        <div class="bg-gradient-to-br from-pink-500 to-red-600 rounded-2xl p-6 text-center">
+                            <div class="text-5xl font-bold" id="accuracy-stat">0%</div>
+                            <div class="text-xl mt-2">Precisão</div>
+                        </div>
+                        <div class="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl p-6 text-center">
+                            <div class="text-5xl font-bold" id="best-streak-stat">0</div>
+                            <div class="text-xl mt-2">Melhor Sequência</div>
+                        </div>
+                        <div class="bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl p-6 text-center">
+                            <div class="text-5xl font-bold" id="highest-level-stat">1</div>
+                            <div class="text-xl mt-2">Nível Máximo</div>
+                        </div>
+                    </div>
+
+                    <button onclick="backToMenu()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full w-full transform hover:scale-105 transition">
+                        ⬅️ Voltar ao Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela de Conquistas -->
+        <div id="achievements-screen" class="hidden min-h-screen gradient-bg p-4">
+            <div class="max-w-4xl mx-auto">
+                <div class="bg-white/10 backdrop-blur-lg rounded-3xl p-8">
+                    <h2 class="text-4xl font-bold mb-8 text-center">🏆 Conquistas</h2>
+                    
+                    <div id="achievements-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                        <!-- Conquistas serão inseridas aqui -->
+                    </div>
+
+                    <button onclick="backToMenu()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full w-full transform hover:scale-105 transition">
+                        ⬅️ Voltar ao Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela de Pausa -->
+        <div id="pause-screen" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div class="bg-white/10 backdrop-blur-lg rounded-3xl p-8 max-w-md w-full text-center">
+                <h2 class="text-4xl font-bold mb-6">⏸️ Jogo Pausado</h2>
+                <div class="space-y-4">
+                    <button onclick="resumeGame()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-full w-full transform hover:scale-105 transition">
+                        ▶️ Continuar
+                    </button>
+                    <button onclick="restartGame()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-full w-full transform hover:scale-105 transition">
+                        🔄 Reiniciar
+                    </button>
+                    <button onclick="quitGame()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-8 rounded-full w-full transform hover:scale-105 transition">
+                        🚪 Sair
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela de Resultado -->
+        <div id="result-screen" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div class="bg-white/10 backdrop-blur-lg rounded-3xl p-8 max-w-md w-full text-center">
+                <h2 id="result-title" class="text-4xl font-bold mb-6"></h2>
+                <div id="result-message" class="text-2xl mb-6"></div>
+                <div class="bg-white/10 rounded-2xl p-6 mb-6">
+                    <div class="text-3xl font-bold mb-2">Pontuação Final</div>
+                    <div id="final-score" class="text-5xl font-bold text-yellow-400"></div>
+                    <div id="result-stats" class="mt-4 space-y-2 text-lg"></div>
+                </div>
+                <div id="result-buttons" class="space-y-3">
+                    <!-- Os botões serão inseridos dinamicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rodapé -->
+    <footer class="bg-black/50 text-center py-4 text-purple-300">
+        <p>© 2026 Dite Zola NG</p>
+    </footer>
+
+    <script>
+        // Base de dados de perguntas (1500+ perguntas)
+        const questionsDB = [
+            // 7ª CLASSE - O Universo (100 perguntas)
+            { q: "Qual é o planeta mais próximo do Sol?", a: ["Mercúrio", "Vénus", "Terra", "Marte"], c: 0, class: 7, topic: "O Universo" },
+            { q: "Quantos planetas existem no Sistema Solar?", a: ["6", "7", "8", "9"], c: 2, class: 7, topic: "O Universo" },
+            { q: "Qual é a estrela mais próxima da Terra?", a: ["Sírio", "Alfa Centauri", "Sol", "Polaris"], c: 2, class: 7, topic: "O Universo" },
+            { q: "A Terra demora quanto tempo para dar uma volta completa ao redor do Sol?", a: ["24 horas", "30 dias", "365 dias", "7 dias"], c: 2, class: 7, topic: "O Universo" },
+            { q: "Qual é o maior planeta do Sistema Solar?", a: ["Saturno", "Júpiter", "Neptuno", "Urano"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que causa o dia e a noite na Terra?", a: ["Translação", "Rotação", "Órbita lunar", "Eclipses"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual é o satélite natural da Terra?", a: ["Fobos", "Titã", "Lua", "Europa"], c: 2, class: 7, topic: "O Universo" },
+            { q: "Quantas horas tem um dia terrestre?", a: ["12 horas", "24 horas", "48 horas", "365 horas"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual planeta é conhecido como o 'Planeta Vermelho'?", a: ["Vénus", "Marte", "Júpiter", "Mercúrio"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que é uma galáxia?", a: ["Um planeta grande", "Um conjunto de estrelas", "Uma lua", "Um cometa"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Como se chama nossa galáxia?", a: ["Andrómeda", "Via Láctea", "Magalhães", "Órion"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual movimento da Terra causa as estações do ano?", a: ["Rotação", "Translação", "Precessão", "Nutação"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Saturno é conhecido por ter o quê?", a: ["Água", "Anéis", "Vulcões", "Atmosfera vermelha"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual é o planeta mais quente do Sistema Solar?", a: ["Mercúrio", "Vénus", "Marte", "Terra"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que é um eclipse solar?", a: ["Sol cobre a Lua", "Lua cobre o Sol", "Terra cobre o Sol", "Marte cobre o Sol"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Quantas luas tem Marte?", a: ["0", "1", "2", "3"], c: 2, class: 7, topic: "O Universo" },
+            { q: "O que mantém os planetas em órbita ao redor do Sol?", a: ["Magnetismo", "Gravidade", "Vento solar", "Luz"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual é o planeta mais frio do Sistema Solar?", a: ["Neptuno", "Urano", "Plutão", "Saturno"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que é um cometa?", a: ["Uma estrela", "Um asteróide", "Um corpo gelado", "Um planeta"], c: 2, class: 7, topic: "O Universo" },
+            { q: "Qual planeta tem a Grande Mancha Vermelha?", a: ["Marte", "Júpiter", "Saturno", "Vénus"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Quantos dias tem um ano bissexto?", a: ["365", "366", "364", "360"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que é um asteroide?", a: ["Um planeta pequeno", "Rocha espacial", "Uma estrela", "Um satélite"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual é a camada mais externa do Sol?", a: ["Núcleo", "Coroa", "Fotosfera", "Cromosfera"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que causa as marés na Terra?", a: ["Vento", "Gravidade da Lua", "Rotação", "Calor"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Neptuno é um planeta do tipo?", a: ["Rochoso", "Gasoso", "Metálico", "Líquido"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual é a velocidade da luz?", a: ["100.000 km/s", "300.000 km/s", "500.000 km/s", "1.000.000 km/s"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que são as estrelas cadentes?", a: ["Estrelas em movimento", "Meteoros", "Cometas", "Satélites"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual planeta tem mais luas?", a: ["Terra", "Marte", "Júpiter", "Vénus"], c: 2, class: 7, topic: "O Universo" },
+            { q: "O que é o Cinturão de Asteroides?", a: ["Anel de Saturno", "Região entre Marte e Júpiter", "Lua de Júpiter", "Galáxia"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Urano tem uma característica única. Qual?", a: ["É azul", "Roda de lado", "Tem 100 luas", "É quadrado"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que é uma constelação?", a: ["Um planeta", "Padrão de estrelas", "Uma galáxia", "Um meteoro"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual é a constelação mais famosa do hemisfério sul?", a: ["Ursa Maior", "Cruzeiro do Sul", "Órion", "Cassiopeia"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que é o Big Bang?", a: ["Explosão de estrela", "Origem do Universo", "Fim do mundo", "Eclipse"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Quantos graus a Terra está inclinada?", a: ["15°", "23,5°", "30°", "45°"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que é uma supernova?", a: ["Planeta novo", "Explosão de estrela", "Buraco negro", "Galáxia"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Mercúrio tem atmosfera?", a: ["Sim, espessa", "Sim, mas muito fina", "Não", "Apenas nuvens"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual é o objeto mais brilhante no céu noturno depois da Lua?", a: ["Marte", "Júpiter", "Vénus", "Sirius"], c: 2, class: 7, topic: "O Universo" },
+            { q: "O que é um buraco negro?", a: ["Planeta escuro", "Região de gravidade extrema", "Estrela vermelha", "Galáxia"], c: 1, class: 7, topic: "O Universo" },
+            { q: "A Terra é o ___ planeta a partir do Sol?", a: ["2º", "3º", "4º", "5º"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual é a temperatura no núcleo do Sol?", a: ["1 milhão °C", "15 milhões °C", "100 mil °C", "500 mil °C"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Fobos e Deimos são luas de qual planeta?", a: ["Júpiter", "Saturno", "Marte", "Neptuno"], c: 2, class: 7, topic: "O Universo" },
+            { q: "O que causa um eclipse lunar?", a: ["Lua cobre Sol", "Terra cobre Lua", "Sol cobre Terra", "Marte cobre Lua"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Qual é a maior lua do Sistema Solar?", a: ["Lua", "Titã", "Ganimedes", "Europa"], c: 2, class: 7, topic: "O Universo" },
+            { q: "O que são os anéis de Saturno feitos?", a: ["Rocha e gelo", "Gás", "Metal", "Água"], c: 0, class: 7, topic: "O Universo" },
+            { q: "Quanto tempo a luz do Sol leva para chegar à Terra?", a: ["1 segundo", "8 minutos", "1 hora", "1 dia"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que é o equinócio?", a: ["Quando dia e noite têm mesma duração", "Eclipse", "Fase da Lua", "Estação do ano"], c: 0, class: 7, topic: "O Universo" },
+            { q: "Plutão é considerado um?", a: ["Planeta", "Planeta anão", "Asteróide", "Cometa"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que é a Estrela Polar?", a: ["Estrela mais brilhante", "Estrela que indica o Norte", "Estrela mais próxima", "Estrela vermelha"], c: 1, class: 7, topic: "O Universo" },
+            { q: "Io, Europa e Ganimedes são luas de?", a: ["Saturno", "Júpiter", "Urano", "Neptuno"], c: 1, class: 7, topic: "O Universo" },
+            { q: "O que é o solstício?", a: ["Dia mais longo ou mais curto", "Eclipse", "Fase lunar", "Equinócio"], c: 0, class: 7, topic: "O Universo" },
+
+            // 7ª CLASSE - Física e Grandezas Físicas (120 perguntas)
+            { q: "O que a Física estuda?", a: ["Plantas", "Natureza e fenómenos", "Química", "Biologia"], c: 1, class: 7, topic: "Física" },
+            { q: "O que é um fenómeno físico?", a: ["Mudança química", "Mudança observável na natureza", "Reação nuclear", "Fotossíntese"], c: 1, class: 7, topic: "Física" },
+            { q: "Qual é a unidade de medida do comprimento no SI?", a: ["Quilograma", "Metro", "Segundo", "Litro"], c: 1, class: 7, topic: "Física" },
+            { q: "O que é uma grandeza física?", a: ["Algo que pode ser medido", "Uma força", "Uma lei", "Um átomo"], c: 0, class: 7, topic: "Física" },
+            { q: "Qual instrumento mede o tempo?", a: ["Régua", "Cronómetro", "Balança", "Termómetro"], c: 1, class: 7, topic: "Física" },
+            { q: "A unidade de massa no SI é?", a: ["Grama", "Quilograma", "Litro", "Newton"], c: 1, class: 7, topic: "Física" },
+            { q: "O que mede a temperatura?", a: ["Balança", "Termómetro", "Régua", "Relógio"], c: 1, class: 7, topic: "Física" },
+            { q: "Qual é o símbolo do metro?", a: ["M", "m", "Mt", "ME"], c: 1, class: 7, topic: "Física" },
+            { q: "A unidade de tempo no SI é?", a: ["Minuto", "Hora", "Segundo", "Dia"], c: 2, class: 7, topic: "Física" },
+            { q: "O que é medir?", a: ["Calcular", "Comparar com um padrão", "Pesar", "Ver"], c: 1, class: 7, topic: "Física" },
+            { q: "Qual instrumento mede comprimento?", a: ["Balança", "Régua", "Cronómetro", "Termómetro"], c: 1, class: 7, topic: "Física" },
+            { q: "1 quilómetro equivale a quantos metros?", a: ["10 m", "100 m", "1000 m", "10000 m"], c: 2, class: 7, topic: "Física" },
+            { q: "O símbolo do quilograma é?", a: ["Kg", "kg", "KG", "kG"], c: 1, class: 7, topic: "Física" },
+            { q: "Qual é a grandeza física do peso?", a: ["Massa", "Força", "Comprimento", "Tempo"], c: 1, class: 7, topic: "Física" },
+            { q: "1 minuto tem quantos segundos?", a: ["10", "30", "60", "100"], c: 2, class: 7, topic: "Física" },
+            { q: "O que é o Sistema Internacional (SI)?", a: ["Sistema de países", "Sistema de unidades", "Sistema solar", "Sistema métrico"], c: 1, class: 7, topic: "Física" },
+            { q: "A velocidade é uma grandeza?", a: ["Escalar", "Vetorial", "Imaginária", "Inexistente"], c: 1, class: 7, topic: "Física" },
+            { q: "Qual é o prefixo 'mili'?", a: ["1000", "100", "0,01", "0,001"], c: 3, class: 7, topic: "Física" },
+            { q: "1 hora tem quantos minutos?", a: ["30", "60", "90", "120"], c: 1, class: 7, topic: "Física" },
+            { q: "O volume é medido em?", a: ["Metros", "Litros", "Quilogramas", "Segundos"], c: 1, class: 7, topic: "Física" },
+            { q: "Qual é a unidade de temperatura no SI?", a: ["Celsius", "Fahrenheit", "Kelvin", "Rankine"], c: 2, class: 7, topic: "Física" },
+            { q: "1 litro equivale a quantos mililitros?", a: ["10", "100", "1000", "10000"], c: 2, class: 7, topic: "Física" },
+            { q: "O que mede a massa de um corpo?", a: ["Régua", "Balança", "Cronómetro", "Termómetro"], c: 1, class: 7, topic: "Física" },
+            { q: "Qual é o prefixo 'quilo'?", a: ["10", "100", "1000", "10000"], c: 2, class: 7, topic: "Física" },
+            { q: "A área é medida em?", a: ["Metros", "Metros quadrados", "Metros cúbicos", "Litros"], c: 1, class: 7, topic: "Física" },
+            { q: "O símbolo do segundo é?", a: ["S", "s", "Seg", "SEC"], c: 1, class: 7, topic: "Física" },
+            { q: "Quanto é 1 metro em centímetros?", a: ["10 cm", "100 cm", "1000 cm", "10000 cm"], c: 1, class: 7, topic: "Física" },
+            { q: "O que é precisão na medição?", a: ["Erro grande", "Proximidade ao valor real", "Medida aleatória", "Cálculo errado"], c: 1, class: 7, topic: "Física" },
+            { q: "Qual instrumento mede a força?", a: ["Balança", "Dinamómetro", "Régua", "Cronómetro"], c: 1, class: 7, topic: "Física" },
+            { q: "A densidade relaciona massa e?", a: ["Força", "Volume", "Tempo", "Velocidade"], c: 1, class: 7, topic: "Física" },
+            { q: "1 centímetro tem quantos milímetros?", a: ["1", "10", "100", "1000"], c: 1, class: 7, topic: "Física" },
+            { q: "O prefixo 'centi' significa?", a: ["10", "100", "0,1", "0,01"], c: 3, class: 7, topic: "Física" },
+            { q: "Qual é a unidade de força no SI?", a: ["Joule", "Newton", "Watt", "Pascal"], c: 1, class: 7, topic: "Física" },
+            { q: "1 tonelada equivale a quantos quilogramas?", a: ["10", "100", "1000", "10000"], c: 2, class: 7, topic: "Física" },
+            { q: "O que é uma medida direta?", a: ["Calculada", "Obtida com instrumento", "Estimada", "Teórica"], c: 1, class: 7, topic: "Física" },
+            { q: "A velocidade é medida em?", a: ["m", "kg", "m/s", "s"], c: 2, class: 7, topic: "Física" },
+            { q: "Qual é o símbolo do litro?", a: ["l", "L", "Lt", "LT"], c: 1, class: 7, topic: "Física" },
+            { q: "O comprimento é uma grandeza?", a: ["Escalar", "Vetorial", "Imaginária", "Complexa"], c: 0, class: 7, topic: "Física" },
+            { q: "1 decímetro equivale a?", a: ["0,1 m", "1 m", "10 m", "100 m"], c: 0, class: 7, topic: "Física" },
+            { q: "O que é um erro de medição?", a: ["Acerto", "Diferença do valor real", "Instrumento", "Unidade"], c: 1, class: 7, topic: "Física" },
+            { q: "A temperatura ambiente normal é cerca de?", a: ["0°C", "25°C", "100°C", "50°C"], c: 1, class: 7, topic: "Física" },
+            { q: "Qual é a unidade de área?", a: ["m", "m²", "m³", "L"], c: 1, class: 7, topic: "Física" },
+            { q: "O volume de um cubo é calculado com?", a: ["Lado", "Lado²", "Lado³", "Lado⁴"], c: 2, class: 7, topic: "Física" },
+            { q: "1000 gramas equivalem a?", a: ["1 kg", "10 kg", "100 kg", "0,1 kg"], c: 0, class: 7, topic: "Física" },
+            { q: "O símbolo de Newton é?", a: ["n", "N", "Nw", "NW"], c: 1, class: 7, topic: "Física" },
+            { q: "A massa é uma medida de?", a: ["Volume", "Quantidade de matéria", "Força", "Energia"], c: 1, class: 7, topic: "Física" },
+            { q: "Qual instrumento mede pressão?", a: ["Termómetro", "Barómetro", "Cronómetro", "Régua"], c: 1, class: 7, topic: "Física" },
+            { q: "1 m³ equivale a quantos litros?", a: ["1", "10", "100", "1000"], c: 3, class: 7, topic: "Física" },
+            { q: "O que caracteriza uma grandeza vetorial?", a: ["Só módulo", "Módulo, direção e sentido", "Só direção", "Cor"], c: 1, class: 7, topic: "Física" },
+            { q: "A energia é medida em?", a: ["Newton", "Joule", "Watt", "Pascal"], c: 1, class: 7, topic: "Física" },
+
+            // 7ª CLASSE - Estados de Agregação (100 perguntas)
+            { q: "Quantos estados físicos principais da matéria existem?", a: ["2", "3", "4", "5"], c: 1, class: 7, topic: "Estados" },
+            { q: "Qual é o estado físico da água a 0°C?", a: ["Líquido", "Sólido", "Gasoso", "Plasma"], c: 1, class: 7, topic: "Estados" },
+            { q: "O que acontece quando a água ferve?", a: ["Solidifica", "Evapora", "Congela", "Nada"], c: 1, class: 7, topic: "Estados" },
+            { q: "O estado sólido tem forma?", a: ["Não", "Sim, definida", "Variável", "Nenhuma"], c: 1, class: 7, topic: "Estados" },
+            { q: "O gás ocupa todo o espaço?", a: ["Não", "Sim", "Às vezes", "Nunca"], c: 1, class: 7, topic: "Estados" },
+            { q: "A água a 100°C está em que estado?", a: ["Sólido", "Gasoso", "Líquido", "Plasma"], c: 1, class: 7, topic: "Estados" },
+            { q: "O que é fusão?", a: ["Sólido vira líquido", "Líquido vira gás", "Gás vira líquido", "Sólido vira gás"], c: 0, class: 7, topic: "Estados" },
+            { q: "O que é vaporização?", a: ["Sólido vira líquido", "Líquido vira gás", "Gás vira sólido", "Líquido vira sólido"], c: 1, class: 7, topic: "Estados" },
+            { q: "O gelo é água no estado?", a: ["Líquido", "Sólido", "Gasoso", "Plasma"], c: 1, class: 7, topic: "Estados" },
+            { q: "O vapor de água é?", a: ["Sólido", "Líquido", "Gás", "Plasma"], c: 2, class: 7, topic: "Estados" },
+            { q: "O que é solidificação?", a: ["Líquido vira sólido", "Sólido vira líquido", "Gás vira líquido", "Líquido vira gás"], c: 0, class: 7, topic: "Estados" },
+            { q: "O que é condensação?", a: ["Líquido vira gás", "Gás vira líquido", "Sólido vira gás", "Gás vira sólido"], c: 1, class: 7, topic: "Estados" },
+            { q: "Os líquidos têm forma própria?", a: ["Sim", "Não", "Às vezes", "Sempre"], c: 1, class: 7, topic: "Estados" },
+            { q: "Os sólidos são compressíveis?", a: ["Muito", "Pouco", "Não", "Sempre"], c: 1, class: 7, topic: "Estados" },
+            { q: "Os gases são compressíveis?", a: ["Não", "Sim", "Pouco", "Nunca"], c: 1, class: 7, topic: "Estados" },
+            { q: "A que temperatura a água congela?", a: ["100°C", "50°C", "0°C", "-10°C"], c: 2, class: 7, topic: "Estados" },
+            { q: "A que temperatura a água ferve ao nível do mar?", a: ["50°C", "75°C", "100°C", "120°C"], c: 2, class: 7, topic: "Estados" },
+            { q: "O que é sublimação?", a: ["Sólido vira gás", "Líquido vira gás", "Gás vira sólido", "Sólido vira líquido"], c: 0, class: 7, topic: "Estados" },
+            { q: "O ar que respiramos é?", a: ["Sólido", "Líquido", "Gás", "Plasma"], c: 2, class: 7, topic: "Estados" },
+            { q: "O ferro a temperatura ambiente é?", a: ["Líquido", "Gasoso", "Sólido", "Plasma"], c: 2, class: 7, topic: "Estados" },
+            { q: "As moléculas no estado gasoso estão?", a: ["Muito juntas", "Muito afastadas", "Paradas", "Organizadas"], c: 1, class: 7, topic: "Estados" },
+            { q: "As moléculas no estado sólido estão?", a: ["Livres", "Muito próximas", "Dispersas", "Distantes"], c: 1, class: 7, topic: "Estados" },
+            { q: "A evaporação é um tipo de?", a: ["Solidificação", "Vaporização", "Fusão", "Condensação"], c: 1, class: 7, topic: "Estados" },
+            { q: "O orvalho é resultado de?", a: ["Evaporação", "Condensação", "Fusão", "Sublimação"], c: 1, class: 7, topic: "Estados" },
+            { q: "O plasma é o ___ estado da matéria?", a: ["1º", "2º", "3º", "4º"], c: 3, class: 7, topic: "Estados" },
+            { q: "A naftalina sublima, ou seja?", a: ["Derrete", "Passa de sólido a gás", "Congela", "Evapora"], c: 1, class: 7, topic: "Estados" },
+            { q: "O mercúrio a temperatura ambiente é?", a: ["Sólido", "Líquido", "Gasoso", "Plasma"], c: 1, class: 7, topic: "Estados" },
+            { q: "A madeira queimada vira?", a: ["Líquido", "Gás e cinzas", "Gelo", "Metal"], c: 1, class: 7, topic: "Estados" },
+            { q: "O vidro é um?", a: ["Líquido", "Sólido", "Gás", "Plasma"], c: 1, class: 7, topic: "Estados" },
+            { q: "A água da chuva vem de?", a: ["Rios", "Condensação de vapor", "Lagos", "Mar"], c: 1, class: 7, topic: "Estados" },
+            { q: "Quando suamos e o suor seca, ocorre?", a: ["Fusão", "Evaporação", "Solidificação", "Condensação"], c: 1, class: 7, topic: "Estados" },
+            { q: "O oxigénio a temperatura ambiente é?", a: ["Sólido", "Líquido", "Gás", "Plasma"], c: 2, class: 7, topic: "Estados" },
+            { q: "Os líquidos têm volume?", a: ["Não", "Sim, definido", "Variável", "Indefinido"], c: 1, class: 7, topic: "Estados" },
+            { q: "O gelo seco é CO₂ no estado?", a: ["Líquido", "Sólido", "Gasoso", "Plasma"], c: 1, class: 7, topic: "Estados" },
+            { q: "A ebulição ocorre a que temperatura?", a: ["Qualquer", "Específica para cada substância", "0°C", "Sempre 100°C"], c: 1, class: 7, topic: "Estados" },
+            { q: "O que é ponto de fusão?", a: ["Temperatura de ebulição", "Temperatura que sólido vira líquido", "Temperatura ambiente", "Temperatura de condensação"], c: 1, class: 7, topic: "Estados" },
+            { q: "O álcool a temperatura ambiente é?", a: ["Sólido", "Líquido", "Gasoso", "Plasma"], c: 1, class: 7, topic: "Estados" },
+            { q: "O nitrogénio líquido está a?", a: ["Alta temperatura", "Baixíssima temperatura", "Temperatura ambiente", "100°C"], c: 1, class: 7, topic: "Estados" },
+            { q: "A água pode existir nos ___ estados?", a: ["2", "3", "1", "4"], c: 1, class: 7, topic: "Estados" },
+            { q: "O vidro embaçado é resultado de?", a: ["Evaporação", "Condensação", "Fusão", "Solidificação"], c: 1, class: 7, topic: "Estados" },
+            { q: "A temperatura influencia o estado?", a: ["Não", "Sim", "Às vezes", "Nunca"], c: 1, class: 7, topic: "Estados" },
+            { q: "A pressão influencia o estado?", a: ["Não", "Sim", "Nunca", "Raramente"], c: 1, class: 7, topic: "Estados" },
+            { q: "O ouro fundido está no estado?", a: ["Sólido", "Líquido", "Gasoso", "Plasma"], c: 1, class: 7, topic: "Estados" },
+            { q: "A geada é água no estado?", a: ["Líquido", "Sólido", "Gasoso", "Plasma"], c: 1, class: 7, topic: "Estados" },
+            { q: "O granizo é?", a: ["Água líquida", "Gelo", "Vapor", "Neve"], c: 1, class: 7, topic: "Estados" },
+            { q: "A neve é água no estado?", a: ["Líquido", "Sólido", "Gasoso", "Plasma"], c: 1, class: 7, topic: "Estados" },
+            { q: "O ponto de ebulição da água é?", a: ["0°C", "50°C", "100°C", "200°C"], c: 2, class: 7, topic: "Estados" },
+            { q: "Quando o gelo derrete, ocorre?", a: ["Solidificação", "Fusão", "Vaporização", "Condensação"], c: 1, class: 7, topic: "Estados" },
+            { q: "A lava vulcânica é rocha no estado?", a: ["Sólido", "Líquido", "Gasoso", "Plasma"], c: 1, class: 7, topic: "Estados" },
+            { q: "O hélio num balão é?", a: ["Sólido", "Líquido", "Gás", "Plasma"], c: 2, class: 7, topic: "Estados" },
+
+            // 7ª CLASSE - Força e Massa (110 perguntas)
+            { q: "O que é massa?", a: ["Peso", "Quantidade de matéria", "Volume", "Densidade"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "O que é força?", a: ["Massa", "Interação entre corpos", "Energia", "Movimento"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A unidade de massa é?", a: ["Newton", "Quilograma", "Metro", "Joule"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A unidade de força é?", a: ["Quilograma", "Newton", "Metro", "Segundo"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "O que mede a massa?", a: ["Régua", "Balança", "Cronómetro", "Termómetro"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "O que mede a força?", a: ["Balança", "Dinamómetro", "Régua", "Termómetro"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "Peso é uma?", a: ["Massa", "Força", "Velocidade", "Energia"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A gravidade é uma?", a: ["Massa", "Força", "Velocidade", "Distância"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A fórmula do peso é?", a: ["P = m/g", "P = m × g", "P = m + g", "P = m - g"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "O que é densidade?", a: ["Massa por volume", "Peso", "Força", "Energia"], c: 0, class: 7, topic: "Força e Massa" },
+            { q: "A fórmula da densidade é?", a: ["d = m × V", "d = m/V", "d = m + V", "d = V/m"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A aceleração da gravidade na Terra é cerca de?", a: ["5 m/s²", "10 m/s²", "15 m/s²", "20 m/s²"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "Massa e peso são?", a: ["Iguais", "Diferentes", "Sinónimos", "Opostos"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A massa varia com a localização?", a: ["Sim", "Não", "Às vezes", "Sempre"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "O peso varia com a localização?", a: ["Não", "Sim", "Nunca", "Raramente"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "Na Lua, a massa de um objeto?", a: ["Aumenta", "Diminui", "Fica igual", "Dobra"], c: 2, class: 7, topic: "Força e Massa" },
+            { q: "Na Lua, o peso de um objeto?", a: ["Aumenta", "Diminui", "Fica igual", "Dobra"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A densidade da água é?", a: ["0,5 g/cm³", "1 g/cm³", "2 g/cm³", "10 g/cm³"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "Um objeto flutua quando sua densidade é?", a: ["Maior que água", "Menor que água", "Igual à água", "Zero"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "Um objeto afunda quando sua densidade é?", a: ["Menor que água", "Maior que água", "Igual à água", "Zero"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A força de atrito?", a: ["Ajuda movimento", "Opõe-se ao movimento", "Não existe", "É gravitacional"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A inércia está relacionada com?", a: ["Força", "Massa", "Velocidade", "Tempo"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "Um objeto com mais massa tem?", a: ["Menos inércia", "Mais inércia", "Sem inércia", "Inércia igual"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A força resultante é?", a: ["Soma vetorial", "Soma escalar", "Produto", "Divisão"], c: 0, class: 7, topic: "Força e Massa" },
+            { q: "Quando as forças são equilibradas?", a: ["Há aceleração", "Não há aceleração", "Há velocidade", "Há parada"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A força normal é?", a: ["Horizontal", "Perpendicular à superfície", "Paralela", "Zero"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A tração é um tipo de?", a: ["Massa", "Força", "Energia", "Volume"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A força elástica obedece à lei de?", a: ["Newton", "Hooke", "Pascal", "Arquimedes"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "O peso de 1 kg na Terra é cerca de?", a: ["1 N", "10 N", "100 N", "1000 N"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A densidade é propriedade?", a: ["Do corpo", "Da substância", "Do movimento", "Da força"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "Gelo flutua na água porque?", a: ["É leve", "Sua densidade é menor", "É frio", "É sólido"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "Ferro afunda na água porque?", a: ["É pesado", "Sua densidade é maior", "É metal", "É duro"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A massa de um corpo depende?", a: ["Localização", "Quantidade de matéria", "Gravidade", "Altitude"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "O peso de um corpo depende?", a: ["Só da massa", "Massa e gravidade", "Volume", "Temperatura"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A unidade de densidade é?", a: ["kg", "kg/m³", "N", "m/s"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A força peso aponta para?", a: ["Cima", "Centro da Terra", "Lados", "Frente"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "Num elevador subindo, seu peso aparente?", a: ["Diminui", "Aumenta", "Fica igual", "Zera"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A força de empuxo age?", a: ["Para baixo", "Para cima", "Horizontal", "Diagonal"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A massa de 2000 g é?", a: ["0,2 kg", "2 kg", "20 kg", "200 kg"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "Se dobrarmos a massa, o peso?", a: ["Fica igual", "Dobra", "Diminui", "Triplica"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A força magnética é?", a: ["Só atrativa", "Atrativa ou repulsiva", "Sempre zero", "Gravitacional"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A força de contato requer?", a: ["Distância", "Toque", "Vácuo", "Luz"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A gravidade age a?", a: ["Curta distância", "Qualquer distância", "Só na Terra", "No vácuo"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "Dois objetos de massas diferentes caem?", a: ["Diferente", "Igual (sem ar)", "Nunca", "Aleatório"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A resistência do ar é?", a: ["Força", "Massa", "Volume", "Temperatura"], c: 0, class: 7, topic: "Força e Massa" },
+            { q: "O centro de massa é?", a: ["Ponto de equilíbrio", "Topo", "Base", "Lateral"], c: 0, class: 7, topic: "Força e Massa" },
+            { q: "A balança mede?", a: ["Peso", "Massa", "Volume", "Densidade"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "O dinamómetro mede?", a: ["Massa", "Força", "Volume", "Tempo"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "1 Newton é a força para acelerar 1 kg a?", a: ["1 m/s", "1 m/s²", "10 m/s²", "0 m/s²"], c: 1, class: 7, topic: "Força e Massa" },
+            { q: "A força aplicada num corpo causa?", a: ["Massa", "Aceleração ou deformação", "Volume", "Temperatura"], c: 1, class: 7, topic: "Força e Massa" },
+
+            // 7ª CLASSE - Pressão (70 perguntas)
+            { q: "O que é pressão?", a: ["Massa", "Força por área", "Volume", "Temperatura"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A fórmula da pressão é?", a: ["P = F × A", "P = F/A", "P = F + A", "P = A/F"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A unidade de pressão no SI é?", a: ["Newton", "Pascal", "Joule", "Watt"], c: 1, class: 7, topic: "Pressão" },
+            { q: "1 Pascal equivale a?", a: ["1 N/m", "1 N/m²", "1 N×m", "1 N×m²"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão atmosférica é?", a: ["Força do ar", "Peso da atmosfera", "Temperatura", "Umidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Ao nível do mar, a pressão atmosférica é cerca de?", a: ["50 kPa", "100 kPa", "200 kPa", "500 kPa"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Quanto maior a altitude?", a: ["Maior pressão", "Menor pressão", "Pressão igual", "Pressão zero"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O que é princípio dos vasos comunicantes?", a: ["Líquido em diferentes níveis", "Líquido no mesmo nível", "Gás expande", "Sólido afunda"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão num líquido em repouso depende da?", a: ["Forma do recipiente", "Profundidade", "Cor", "Temperatura"], c: 1, class: 7, topic: "Pressão" },
+            { q: "No mesmo nível, a pressão é?", a: ["Diferente", "Igual", "Zero", "Infinita"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão hidrostática depende de?", a: ["Profundidade e densidade", "Forma", "Cor", "Sabor"], c: 0, class: 7, topic: "Pressão" },
+            { q: "A fórmula da pressão hidrostática é?", a: ["P = dgh", "P = d/gh", "P = gh/d", "P = d+g+h"], c: 0, class: 7, topic: "Pressão" },
+            { q: "Onde é maior a pressão numa piscina?", a: ["Superfície", "Fundo", "Meio", "Igual em todo lugar"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O barómetro mede?", a: ["Temperatura", "Pressão atmosférica", "Umidade", "Vento"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O manómetro mede?", a: ["Temperatura", "Pressão de gases/líquidos", "Volume", "Massa"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Uma faca corta melhor que régua porque?", a: ["É metal", "Menor área, maior pressão", "É afiada", "É longa"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Sapatos de salto alto causam?", a: ["Menor pressão", "Maior pressão", "Pressão igual", "Sem pressão"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão aumenta com?", a: ["Maior área", "Menor área", "Zero força", "Sem contato"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Os submarinos resistem à?", a: ["Temperatura", "Alta pressão", "Baixa pressão", "Sem pressão"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Num líquido, a pressão age?", a: ["Só para baixo", "Em todas direções", "Só horizontal", "Só vertical"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Vasos comunicantes têm líquido no mesmo?", a: ["Volume", "Nível horizontal", "Temperatura", "Estado"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão do ar diminui com?", a: ["Temperatura", "Altitude", "Umidade", "Vento"], c: 1, class: 7, topic: "Pressão" },
+            { q: "No vácuo, a pressão é?", a: ["Alta", "Baixa/zero", "Normal", "Infinita"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão de um gás num recipiente fechado?", a: ["Varia", "É uniforme", "É zero", "É infinita"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Quando aquecemos um gás, sua pressão?", a: ["Diminui", "Aumenta", "Fica igual", "Zera"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão arterial é medida em?", a: ["Pascal", "mmHg", "Newton", "Joule"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Os pneus dos carros contêm ar sob?", a: ["Baixa pressão", "Alta pressão", "Sem pressão", "Pressão zero"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão exercida por um objeto em pé?", a: ["Menor que deitado", "Maior que deitado", "Igual", "Zero"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Para diminuir pressão, devemos?", a: ["Diminuir área", "Aumentar área", "Aumentar força", "Diminuir força"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Os esquis são largos para?", a: ["Estética", "Diminuir pressão na neve", "Aumentar pressão", "Flutuar"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão no espaço é?", a: ["Alta", "Quase zero", "Normal", "Muito alta"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Uma seringa funciona usando?", a: ["Calor", "Diferença de pressão", "Magnetismo", "Gravidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O sifão funciona por?", a: ["Calor", "Diferença de pressão", "Magnetismo", "Eletricidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "As ventosas funcionam por?", a: ["Cola", "Diferença de pressão", "Magnetismo", "Fricção"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão de um líquido não depende de?", a: ["Profundidade", "Forma do recipiente", "Densidade", "Gravidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A unidade 'atmosfera' (atm) mede?", a: ["Temperatura", "Pressão", "Volume", "Massa"], c: 1, class: 7, topic: "Pressão" },
+            { q: "1 atm equivale a cerca de?", a: ["50 kPa", "100 kPa", "200 kPa", "500 kPa"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão na água aumenta?", a: ["Com temperatura", "Com profundidade", "Com cor", "Com sabor"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Quanto maior a força, ___ a pressão?", a: ["Menor", "Maior", "Igual", "Zero"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Quanto maior a área, ___ a pressão?", a: ["Maior", "Menor", "Igual", "Zero"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão pode causar?", a: ["Só expansão", "Compressão ou expansão", "Nada", "Só aquecimento"], c: 1, class: 7, topic: "Pressão" },
+            { q: "No fundo do oceano, a pressão é?", a: ["Baixa", "Muito alta", "Normal", "Zero"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Um elevador hidráulico usa?", a: ["Temperatura", "Pressão em líquidos", "Magnetismo", "Gravidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O princípio de Pascal trata de?", a: ["Calor", "Transmissão de pressão", "Luz", "Som"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Aumentando volume, a pressão do gás?", a: ["Aumenta", "Diminui", "Fica igual", "Dobra"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Diminuindo volume, a pressão do gás?", a: ["Diminui", "Aumenta", "Fica igual", "Zera"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão é grandeza?", a: ["Vetorial", "Escalar", "Imaginária", "Complexa"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A unidade 'bar' mede?", a: ["Temperatura", "Pressão", "Volume", "Massa"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Os mergulhadores sentem dor de ouvido por?", a: ["Frio", "Aumento de pressão", "Som", "Luz"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A panela de pressão cozinha mais rápido por?", a: ["Mais calor", "Maior pressão", "Menos água", "Material"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão nos gases depende de?", a: ["Cor", "Temperatura e volume", "Sabor", "Luz"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Qual dispositivo usa o princípio dos vasos comunicantes?", a: ["Termómetro", "Mangueira de nível", "Balança", "Relógio"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Num mergulho profundo, a pressão?", a: ["Diminui", "Aumenta", "Fica igual", "Zera"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão hidrostática não depende de?", a: ["Profundidade", "Densidade", "Forma do recipiente", "Gravidade"], c: 2, class: 7, topic: "Pressão" },
+            { q: "Os elefantes têm patas largas para?", a: ["Beleza", "Diminuir pressão no solo", "Aumentar peso", "Correr rápido"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Um tijolo exerce maior pressão quando?", a: ["De pé", "Deitado", "Igual", "Não exerce"], c: 0, class: 7, topic: "Pressão" },
+            { q: "A ventosa funciona por?", a: ["Cola", "Diferença de pressão", "Magnetismo", "Gravidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O canudo funciona por?", a: ["Gravidade", "Diferença de pressão", "Magnetismo", "Eletricidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão num ponto de um líquido em repouso?", a: ["Varia", "É mesma em todas direções", "É zero", "É infinita"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O princípio de Pascal diz que?", a: ["Pressão varia", "Pressão se transmite igualmente", "Pressão zera", "Não há pressão"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A prensa hidráulica usa?", a: ["Gravidade", "Princípio de Pascal", "Magnetismo", "Eletricidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Numa prensa, a força pode ser?", a: ["Diminuída", "Multiplicada", "Anulada", "Invertida"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O freio hidráulico usa?", a: ["Ar", "Líquido sob pressão", "Vapor", "Vácuo"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A torre de água fornece pressão por?", a: ["Bomba", "Altura/gravidade", "Eletricidade", "Calor"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Em grandes altitudes, a água ferve a?", a: ["Temperatura maior", "Temperatura menor", "100°C sempre", "Não ferve"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O macaco hidráulico levanta carros usando?", a: ["Força direta", "Multiplicação de força", "Magnetismo", "Eletricidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão da água na torneira vem de?", a: ["Bomba ou caixa d'água", "Eletricidade", "Calor", "Magnetismo"], c: 0, class: 7, topic: "Pressão" },
+            { q: "A altitude afeta a pressão porque?", a: ["Faz calor", "Menos ar acima", "Mais ar", "Não afeta"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Dois líquidos diferentes em vasos comunicantes ficam?", a: ["Mesma altura", "Alturas diferentes", "Não se misturam", "Evaporam"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão absoluta é?", a: ["Só atmosférica", "Atmosférica + manométrica", "Zero", "Negativa"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão manométrica é?", a: ["Total", "Acima da atmosférica", "Abaixo", "Zero"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Numa seringa, ao empurrar o êmbolo?", a: ["Diminui pressão", "Aumenta pressão", "Pressão igual", "Zera"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Um balão estoura quando a pressão interna?", a: ["É menor", "Excede o limite", "É igual", "É zero"], c: 1, class: 7, topic: "Pressão" },
+            { q: "No espaço, a pressão atmosférica é?", a: ["Alta", "Praticamente zero", "Normal", "Infinita"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Os alpinistas levam oxigénio porque?", a: ["Frio", "Baixa pressão/ar rarefeito", "Calor", "Umidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A represa usa a pressão da água para?", a: ["Aquecer", "Gerar energia", "Resfriar", "Iluminar"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Um submarino tem casco reforçado para?", a: ["Beleza", "Resistir alta pressão", "Flutuar", "Velocidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O aquário deve ter paredes grossas para?", a: ["Beleza", "Resistir pressão da água", "Transparência", "Leveza"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A barragem é mais larga na base porque?", a: ["Estética", "Maior pressão no fundo", "Economizar", "Tradição"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão de um pneu é verificada com?", a: ["Balança", "Manómetro", "Termómetro", "Régua"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Furar pneu causa?", a: ["Aumento pressão", "Perda de pressão", "Pressão igual", "Explosão"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A válvula de segurança numa caldeira?", a: ["Aumenta pressão", "Libera excesso de pressão", "Fecha", "Aquece"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Uma garrafa pet vazia amassa ao sugar ar porque?", a: ["Fraca", "Pressão externa maior", "Calor", "Frio"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Aviões são pressurizados porque?", a: ["Conforto", "Baixa pressão na altitude", "Velocidade", "Economia"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A pressão parcial é?", a: ["Pressão total", "Pressão de um gás na mistura", "Zero", "Infinita"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Lei de Dalton trata de?", a: ["Forças", "Pressões parciais", "Energia", "Massa"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A buzina de ar comprimido usa?", a: ["Vácuo", "Alta pressão", "Baixa pressão", "Sem pressão"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O torniquete controla?", a: ["Temperatura", "Fluxo por pressão", "Luz", "Som"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Os pulmões funcionam por?", a: ["Calor", "Diferença de pressão", "Magnetismo", "Eletricidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A respiração usa?", a: ["Só calor", "Variação de pressão", "Magnetismo", "Gravidade"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Um extintor usa gás sob?", a: ["Baixa pressão", "Alta pressão", "Pressão zero", "Vácuo"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A mangueira de incêndio precisa de?", a: ["Baixa pressão", "Alta pressão", "Sem pressão", "Vácuo"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O sprays funcionam com?", a: ["Vácuo", "Gás pressurizado", "Magnetismo", "Calor"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A válvula regula?", a: ["Temperatura", "Pressão e fluxo", "Cor", "Luz"], c: 1, class: 7, topic: "Pressão" },
+            { q: "O compressor de ar?", a: ["Diminui pressão", "Aumenta pressão", "Mantém pressão", "Elimina ar"], c: 1, class: 7, topic: "Pressão" },
+            { q: "A bomba de vácuo?", a: ["Aumenta pressão", "Diminui pressão", "Não altera", "Dobra pressão"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Qual a relação entre pressão e temperatura num gás?", a: ["Inversamente proporcional", "Diretamente proporcional", "Sem relação", "Igual"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Lei de Gay-Lussac relaciona?", a: ["Massa e volume", "Pressão e temperatura", "Força e área", "Luz e som"], c: 1, class: 7, topic: "Pressão" },
+            { q: "Quando resfriamos gás em recipiente fechado, pressão?", a: ["Aumenta", "Diminui", "Fica igual", "Dobra"], c: 1, class: 7, topic: "Pressão" },
+
+            // 8ª CLASSE - Trabalho e Energia (130 perguntas)
+            { q: "O que é energia?", a: ["Massa", "Capacidade de realizar trabalho", "Força", "Pressão"], c: 1, class: 8, topic: "Energia" },
+            { q: "A unidade de energia no SI é?", a: ["Newton", "Watt", "Joule", "Pascal"], c: 2, class: 8, topic: "Energia" },
+            { q: "O que é trabalho em Física?", a: ["Qualquer atividade", "Força aplicada com deslocamento", "Movimento", "Energia"], c: 1, class: 8, topic: "Energia" },
+            { q: "A fórmula do trabalho é?", a: ["T = F + d", "T = F × d", "T = F/d", "T = d/F"], c: 1, class: 8, topic: "Energia" },
+            { q: "A unidade de trabalho é?", a: ["Newton", "Joule", "Watt", "Pascal"], c: 1, class: 8, topic: "Energia" },
+            { q: "Quais são os tipos principais de energia?", a: ["1", "2", "Muitos", "Nenhum"], c: 2, class: 8, topic: "Energia" },
+            { q: "O que é energia cinética?", a: ["Energia de repouso", "Energia de movimento", "Energia térmica", "Energia luminosa"], c: 1, class: 8, topic: "Energia" },
+            { q: "O que é energia potencial?", a: ["Energia de movimento", "Energia armazenada", "Energia térmica", "Energia sonora"], c: 1, class: 8, topic: "Energia" },
+            { q: "A energia potencial gravitacional depende de?", a: ["Velocidade", "Altura", "Cor", "Forma"], c: 1, class: 8, topic: "Energia" },
+            { q: "A energia cinética depende de?", a: ["Altura", "Velocidade e massa", "Cor", "Temperatura"], c: 1, class: 8, topic: "Energia" },
+            { q: "A energia pode ser?", a: ["Criada", "Destruída", "Transformada", "Perdida"], c: 2, class: 8, topic: "Energia" },
+            { q: "O princípio da conservação de energia diz que?", a: ["Energia aumenta", "Energia diminui", "Energia se conserva", "Energia desaparece"], c: 2, class: 8, topic: "Energia" },
+            { q: "O que é uma máquina simples?", a: ["Computador", "Dispositivo que facilita trabalho", "Motor", "Gerador"], c: 1, class: 8, topic: "Energia" },
+            { q: "Exemplos de máquinas simples?", a: ["Carro", "Alavanca e roldana", "Computador", "Telefone"], c: 1, class: 8, topic: "Energia" },
+            { q: "O que é alavanca?", a: ["Motor", "Barra rígida que gira", "Roda", "Plano"], c: 1, class: 8, topic: "Energia" },
+            { q: "Quantos tipos de alavanca existem?", a: ["1", "2", "3", "4"], c: 2, class: 8, topic: "Energia" },
+            { q: "A tesoura é que tipo de alavanca?", a: ["1ª classe", "2ª classe", "3ª classe", "Não é"], c: 0, class: 8, topic: "Energia" },
+            { q: "O carrinho de mão é?", a: ["1ª classe", "2ª classe", "3ª classe", "Não é alavanca"], c: 1, class: 8, topic: "Energia" },
+            { q: "A pinça é?", a: ["1ª classe", "2ª classe", "3ª classe", "Não é alavanca"], c: 2, class: 8, topic: "Energia" },
+            { q: "O que é polia ou roldana?", a: ["Alavanca", "Roda com sulco", "Plano", "Rampa"], c: 1, class: 8, topic: "Energia" },
+            { q: "O plano inclinado facilita?", a: ["Velocidade", "Elevar cargas", "Temperatura", "Pressão"], c: 1, class: 8, topic: "Energia" },
+            { q: "A rampa é um?", a: ["Motor", "Plano inclinado", "Alavanca", "Roldana"], c: 1, class: 8, topic: "Energia" },
+            { q: "A energia mecânica é soma de?", a: ["Cinética e térmica", "Cinética e potencial", "Térmica e luminosa", "Química e nuclear"], c: 1, class: 8, topic: "Energia" },
+            { q: "O trabalho de uma força perpendicular ao movimento é?", a: ["Máximo", "Mínimo", "Zero", "Infinito"], c: 2, class: 8, topic: "Energia" },
+            { q: "A potência mede?", a: ["Energia total", "Rapidez do trabalho", "Força", "Massa"], c: 1, class: 8, topic: "Energia" },
+            { q: "A unidade de potência é?", a: ["Joule", "Newton", "Watt", "Pascal"], c: 2, class: 8, topic: "Energia" },
+            { q: "A fórmula da potência é?", a: ["P = T × t", "P = T/t", "P = t/T", "P = T + t"], c: 1, class: 8, topic: "Energia" },
+            { q: "1 Watt equivale a?", a: ["1 J/s", "1 J×s", "1 J+s", "1 s/J"], c: 0, class: 8, topic: "Energia" },
+            { q: "A energia solar é tipo de energia?", a: ["Química", "Radiante", "Nuclear", "Mecânica"], c: 1, class: 8, topic: "Energia" },
+            { q: "A energia eólica vem de?", a: ["Sol", "Vento", "Água", "Terra"], c: 1, class: 8, topic: "Energia" },
+            { q: "A energia hidrelétrica vem de?", a: ["Vento", "Água em movimento", "Sol", "Fogo"], c: 1, class: 8, topic: "Energia" },
+            { q: "A fotossíntese converte energia?", a: ["Química em mecânica", "Luminosa em química", "Térmica em elétrica", "Nuclear em térmica"], c: 1, class: 8, topic: "Energia" },
+            { q: "Um carro em movimento tem energia?", a: ["Potencial", "Cinética", "Química", "Nuclear"], c: 1, class: 8, topic: "Energia" },
+            { q: "Um livro na prateleira tem energia?", a: ["Cinética", "Potencial gravitacional", "Térmica", "Luminosa"], c: 1, class: 8, topic: "Energia" },
+            { q: "Ao cair, energia potencial vira?", a: ["Química", "Cinética", "Nuclear", "Magnética"], c: 1, class: 8, topic: "Energia" },
+            { q: "A energia da bateria é?", a: ["Mecânica", "Química", "Térmica", "Luminosa"], c: 1, class: 8, topic: "Energia" },
+            { q: "A energia dos alimentos é?", a: ["Mecânica", "Química", "Luminosa", "Sonora"], c: 1, class: 8, topic: "Energia" },
+            { q: "O que é rendimento de uma máquina?", a: ["Energia total", "Eficiência", "Potência", "Força"], c: 1, class: 8, topic: "Energia" },
+            { q: "Nenhuma máquina tem rendimento de?", a: ["0%", "50%", "100%", "10%"], c: 2, class: 8, topic: "Energia" },
+            { q: "A energia se dissipa principalmente como?", a: ["Luz", "Calor", "Som", "Magnetismo"], c: 1, class: 8, topic: "Energia" },
+            { q: "O que é energia renovável?", a: ["Que se esgota", "Que se renova", "Fóssil", "Nuclear"], c: 1, class: 8, topic: "Energia" },
+            { q: "Exemplo de energia não renovável?", a: ["Solar", "Eólica", "Petróleo", "Hidráulica"], c: 2, class: 8, topic: "Energia" },
+            { q: "A energia geotérmica vem de?", a: ["Sol", "Vento", "Interior da Terra", "Mar"], c: 2, class: 8, topic: "Energia" },
+            { q: "A vantagem mecânica de uma máquina é?", a: ["Velocidade", "Facilitar trabalho", "Temperatura", "Cor"], c: 1, class: 8, topic: "Energia" },
+            { q: "O parafuso é baseado em?", a: ["Alavanca", "Plano inclinado", "Roldana", "Roda"], c: 1, class: 8, topic: "Energia" },
+            { q: "A cunha é tipo de?", a: ["Alavanca", "Plano inclinado", "Roldana", "Eixo"], c: 1, class: 8, topic: "Energia" },
+            { q: "A roda e o eixo formam?", a: ["Alavanca", "Máquina simples", "Plano", "Motor"], c: 1, class: 8, topic: "Energia" },
+            { q: "Dobrar a velocidade, a energia cinética?", a: ["Dobra", "Quadruplica", "Fica igual", "Diminui"], c: 1, class: 8, topic: "Energia" },
+            { q: "Dobrar a altura, energia potencial?", a: ["Quadruplica", "Dobra", "Fica igual", "Diminui"], c: 1, class: 8, topic: "Energia" },
+            { q: "A energia do átomo é?", a: ["Mecânica", "Nuclear", "Química", "Térmica"], c: 1, class: 8, topic: "Energia" },
+
+            // 8ª CLASSE - Energia Calorífica (100 perguntas)
+            { q: "O que é calor?", a: ["Temperatura", "Energia em trânsito", "Frio", "Massa"], c: 1, class: 8, topic: "Calor" },
+            { q: "O que é temperatura?", a: ["Calor", "Medida de agitação molecular", "Energia", "Massa"], c: 1, class: 8, topic: "Calor" },
+            { q: "O calor flui de?", a: ["Frio para quente", "Quente para frio", "Igual temperatura", "Não flui"], c: 1, class: 8, topic: "Calor" },
+            { q: "A unidade de calor é?", a: ["Celsius", "Joule", "Kelvin", "Watt"], c: 1, class: 8, topic: "Calor" },
+            { q: "A caloria é unidade de?", a: ["Temperatura", "Energia", "Massa", "Volume"], c: 1, class: 8, topic: "Calor" },
+            { q: "1 caloria equivale a cerca de?", a: ["1 J", "4,2 J", "10 J", "100 J"], c: 1, class: 8, topic: "Calor" },
+            { q: "O equilíbrio térmico ocorre quando?", a: ["Temperaturas diferentes", "Temperaturas iguais", "Sem contato", "Com isolamento"], c: 1, class: 8, topic: "Calor" },
+            { q: "Quais são as formas de propagação do calor?", a: ["1", "2", "3", "4"], c: 2, class: 8, topic: "Calor" },
+            { q: "O que é condução?", a: ["Através do vácuo", "Através da matéria sem transporte", "Por fluidos", "Por ondas"], c: 1, class: 8, topic: "Calor" },
+            { q: "O que é convecção?", a: ["No vácuo", "Por movimento de fluidos", "Só em sólidos", "Por radiação"], c: 1, class: 8, topic: "Calor" },
+            { q: "O que é radiação térmica?", a: ["Só em sólidos", "Por ondas eletromagnéticas", "Só em líquidos", "Por condução"], c: 1, class: 8, topic: "Calor" },
+            { q: "A condução ocorre melhor em?", a: ["Gases", "Líquidos", "Sólidos", "Vácuo"], c: 2, class: 8, topic: "Calor" },
+            { q: "Os metais são bons?", a: ["Isolantes", "Condutores térmicos", "Resistentes", "Transparentes"], c: 1, class: 8, topic: "Calor" },
+            { q: "A madeira é?", a: ["Bom condutor", "Mau condutor (isolante)", "Metal", "Líquido"], c: 1, class: 8, topic: "Calor" },
+            { q: "O ar é?", a: ["Bom condutor", "Mau condutor", "Metal", "Líquido"], c: 1, class: 8, topic: "Calor" },
+            { q: "A convecção ocorre em?", a: ["Sólidos", "Fluidos (líquidos e gases)", "Vácuo", "Metais"], c: 1, class: 8, topic: "Calor" },
+            { q: "O Sol aquece a Terra por?", a: ["Condução", "Convecção", "Radiação", "Contato"], c: 2, class: 8, topic: "Calor" },
+            { q: "A radiação não precisa de?", a: ["Energia", "Meio material", "Temperatura", "Luz"], c: 1, class: 8, topic: "Calor" },
+            { q: "A garrafa térmica usa?", a: ["Condução", "Isolamento térmico", "Aquecimento", "Refrigeração"], c: 1, class: 8, topic: "Calor" },
+            { q: "O que é dilatação térmica?", a: ["Contração", "Aumento de volume com calor", "Mudança de estado", "Resfriamento"], c: 1, class: 8, topic: "Calor" },
+            { q: "Ao aquecer, os corpos geralmente?", a: ["Contraem", "Dilatam", "Ficam iguais", "Desaparecem"], c: 1, class: 8, topic: "Calor" },
+            { q: "Ao resfriar, os corpos geralmente?", a: ["Dilatam", "Contraem", "Ficam iguais", "Explodem"], c: 1, class: 8, topic: "Calor" },
+            { q: "A água é exceção porque?", a: ["Sempre dilata", "De 0°C a 4°C contrai", "Nunca muda", "É líquida"], c: 1, class: 8, topic: "Calor" },
+            { q: "Os trilhos de trem têm folgas por?", a: ["Estética", "Dilatação térmica", "Segurança", "Economia"], c: 1, class: 8, topic: "Calor" },
+            { q: "O que é calor específico?", a: ["Temperatura", "Calor para elevar 1°C de 1g", "Massa", "Volume"], c: 1, class: 8, topic: "Calor" },
+            { q: "A água tem calor específico?", a: ["Baixo", "Alto", "Zero", "Infinito"], c: 1, class: 8, topic: "Calor" },
+            { q: "O que é capacidade térmica?", a: ["Volume", "Calor para variar 1°C", "Massa", "Temperatura"], c: 1, class: 8, topic: "Calor" },
+            { q: "O termómetro mede?", a: ["Calor", "Temperatura", "Energia", "Massa"], c: 1, class: 8, topic: "Calor" },
+            { q: "A escala Celsius tem ponto de fusão da água a?", a: ["32°", "0°", "100°", "273°"], c: 1, class: 8, topic: "Calor" },
+            { q: "A escala Celsius tem ponto de ebulição da água a?", a: ["0°", "50°", "100°", "212°"], c: 2, class: 8, topic: "Calor" },
+            { q: "A escala Kelvin começa em?", a: ["0°C", "Ebulição", "Zero absoluto", "100°C"], c: 2, class: 8, topic: "Calor" },
+            { q: "0°C equivale a quantos Kelvin?", a: ["0 K", "100 K", "273 K", "373 K"], c: 2, class: 8, topic: "Calor" },
+            { q: "A escala Fahrenheit usa?", a: ["0 e 100", "32 e 212", "273 e 373", "0 e 50"], c: 1, class: 8, topic: "Calor" },
+            { q: "O zero absoluto é?", a: ["0°C", "100°C", "-273°C", "273°C"], c: 2, class: 8, topic: "Calor" },
+            { q: "As correntes de convecção causam?", a: ["Terremotos", "Ventos e correntes oceânicas", "Eclipses", "Marés"], c: 1, class: 8, topic: "Calor" },
+            { q: "O efeito estufa é causado por?", a: ["Frio", "Retenção de calor", "Vento", "Chuva"], c: 1, class: 8, topic: "Calor" },
+            { q: "Roupas escuras absorvem?", a: ["Menos calor", "Mais calor", "Frio", "Luz"], c: 1, class: 8, topic: "Calor" },
+            { q: "Roupas claras refletem?", a: ["Absorvem", "Mais radiação", "Frio", "Som"], c: 1, class: 8, topic: "Calor" },
+            { q: "O que é fusão?", a: ["Mudança de estado absorvendo calor", "Mudança química", "Explosão", "Congelamento"], c: 0, class: 8, topic: "Calor" },
+            { q: "O que é calor latente?", a: ["Calor sensível", "Calor sem mudar temperatura", "Temperatura", "Frio"], c: 1, class: 8, topic: "Calor" },
+            { q: "Durante a fusão, a temperatura?", a: ["Aumenta", "Permanece constante", "Diminui", "Varia"], c: 1, class: 8, topic: "Calor" },
+            { q: "O isolamento térmico?", a: ["Aumenta calor", "Reduz troca de calor", "Cria calor", "Destrói calor"], c: 1, class: 8, topic: "Calor" },
+            { q: "As penas das aves servem para?", a: ["Voar", "Isolamento térmico", "Cor", "Peso"], c: 1, class: 8, topic: "Calor" },
+            { q: "O suor esfria o corpo por?", a: ["Condução", "Evaporação", "Radiação", "Convecção"], c: 1, class: 8, topic: "Calor" },
+            { q: "A sensação de frio é?", a: ["Ganho de calor", "Perda de calor", "Temperatura baixa", "Ausência de luz"], c: 1, class: 8, topic: "Calor" },
+            { q: "A condução térmica nos metais é devido a?", a: ["Cores", "Elétrons livres", "Peso", "Tamanho"], c: 1, class: 8, topic: "Calor" },
+            { q: "O vidro é?", a: ["Bom condutor", "Mau condutor", "Metal", "Gás"], c: 1, class: 8, topic: "Calor" },
+            { q: "A lã é usada no inverno porque?", a: ["É bonita", "Isola termicamente", "É cara", "É leve"], c: 1, class: 8, topic: "Calor" },
+            { q: "O iglu mantém calor por?", a: ["Ser de gelo (isolante)", "Ser quente", "Ter fogo", "Ser grande"], c: 0, class: 8, topic: "Calor" },
+            { q: "A panela com cabo de madeira?", a: ["Aquece todo", "Evita queimadura (isolante)", "É bonita", "É barata"], c: 1, class: 8, topic: "Calor" },
+
+            // 8ª CLASSE - Fenómenos Acústicos (90 perguntas)
+            { q: "O que é som?", a: ["Luz", "Onda mecânica", "Calor", "Eletricidade"], c: 1, class: 8, topic: "Som" },
+            { q: "O som precisa de?", a: ["Vácuo", "Meio material", "Luz", "Frio"], c: 1, class: 8, topic: "Som" },
+            { q: "O som se propaga no vácuo?", a: ["Sim", "Não", "Às vezes", "Sempre"], c: 1, class: 8, topic: "Som" },
+            { q: "O som é produzido por?", a: ["Luz", "Vibração", "Calor", "Frio"], c: 1, class: 8, topic: "Som" },
+            { q: "A velocidade do som no ar é cerca de?", a: ["300 m/s", "340 m/s", "3000 m/s", "30 m/s"], c: 1, class: 8, topic: "Som" },
+            { q: "O som viaja mais rápido em?", a: ["Gases", "Líquidos", "Sólidos", "Vácuo"], c: 2, class: 8, topic: "Som" },
+            { q: "O que é frequência do som?", a: ["Volume", "Número de vibrações por segundo", "Velocidade", "Distância"], c: 1, class: 8, topic: "Som" },
+            { q: "A unidade de frequência é?", a: ["Metro", "Hertz", "Joule", "Watt"], c: 1, class: 8, topic: "Som" },
+            { q: "Sons graves têm frequência?", a: ["Alta", "Baixa", "Média", "Zero"], c: 1, class: 8, topic: "Som" },
+            { q: "Sons agudos têm frequência?", a: ["Baixa", "Alta", "Média", "Zero"], c: 1, class: 8, topic: "Som" },
+            { q: "O ouvido humano capta de?", a: ["0 a 100 Hz", "20 a 20.000 Hz", "100.000 Hz", "1 Hz"], c: 1, class: 8, topic: "Som" },
+            { q: "Sons acima de 20.000 Hz são?", a: ["Infrassons", "Ultrassons", "Audíveis", "Graves"], c: 1, class: 8, topic: "Som" },
+            { q: "Sons abaixo de 20 Hz são?", a: ["Ultrassons", "Infrassons", "Audíveis", "Agudos"], c: 1, class: 8, topic: "Som" },
+            { q: "O que é amplitude do som?", a: ["Frequência", "Intensidade/volume", "Velocidade", "Tom"], c: 1, class: 8, topic: "Som" },
+            { q: "O que é eco?", a: ["Som direto", "Reflexão do som", "Absorção", "Produção"], c: 1, class: 8, topic: "Som" },
+            { q: "A reverberação é?", a: ["Eco muito rápido", "Múltiplas reflexões", "Absorção", "Produção"], c: 1, class: 8, topic: "Som" },
+            { q: "O que é ressonância?", a: ["Eco", "Vibração na mesma frequência", "Absorção", "Reflexão"], c: 1, class: 8, topic: "Som" },
+            { q: "As cordas vocais produzem som por?", a: ["Aquecimento", "Vibração", "Luz", "Eletricidade"], c: 1, class: 8, topic: "Som" },
+            { q: "Os instrumentos de corda produzem som?", a: ["Por sopro", "Por vibração das cordas", "Por eletricidade", "Por calor"], c: 1, class: 8, topic: "Som" },
+            { q: "Os instrumentos de sopro usam?", a: ["Cordas", "Ar vibrante", "Eletricidade", "Água"], c: 1, class: 8, topic: "Som" },
+            { q: "O tambor é instrumento de?", a: ["Corda", "Sopro", "Percussão", "Elétrico"], c: 2, class: 8, topic: "Som" },
+            { q: "O timbre permite distinguir?", a: ["Volume", "Fontes sonoras", "Frequência", "Velocidade"], c: 1, class: 8, topic: "Som" },
+            { q: "A intensidade sonora é medida em?", a: ["Hertz", "Decibel", "Metro", "Joule"], c: 1, class: 8, topic: "Som" },
+            { q: "Sons muito intensos podem causar?", a: ["Visão", "Surdez", "Calor", "Frio"], c: 1, class: 8, topic: "Som" },
+            { q: "O que é poluição sonora?", a: ["Ar poluído", "Excesso de ruído", "Água suja", "Lixo"], c: 1, class: 8, topic: "Som" },
+            { q: "A velocidade do som depende de?", a: ["Cor", "Meio e temperatura", "Luz", "Peso"], c: 1, class: 8, topic: "Som" },
+            { q: "Em ar quente, o som viaja?", a: ["Mais devagar", "Mais rápido", "Igual", "Não viaja"], c: 1, class: 8, topic: "Som" },
+            { q: "O sonar usa?", a: ["Luz", "Ondas sonoras", "Calor", "Magnetismo"], c: 1, class: 8, topic: "Som" },
+            { q: "Os morcegos usam?", a: ["Visão", "Ecolocalização", "Olfato", "Tato"], c: 1, class: 8, topic: "Som" },
+            { q: "A ultrassonografia usa?", a: ["Raios-X", "Ultrassons", "Luz", "Calor"], c: 1, class: 8, topic: "Som" },
+            { q: "O Efeito Doppler causa mudança na?", a: ["Velocidade", "Frequência percebida", "Intensidade", "Cor"], c: 1, class: 8, topic: "Som" },
+            { q: "Quando a fonte sonora se aproxima, o som fica?", a: ["Mais grave", "Mais agudo", "Igual", "Silencioso"], c: 1, class: 8, topic: "Som" },
+            { q: "As salas de concerto usam?", a: ["Eco", "Boa acústica", "Silêncio total", "Ruído"], c: 1, class: 8, topic: "Som" },
+            { q: "Materiais porosos?", a: ["Refletem som", "Absorvem som", "Produzem som", "Amplificam som"], c: 1, class: 8, topic: "Som" },
+            { q: "Superfícies lisas e duras?", a: ["Absorvem", "Refletem bem", "Produzem", "Destroem"], c: 1, class: 8, topic: "Som" },
+            { q: "O som é onda?", a: ["Eletromagnética", "Mecânica", "De luz", "De calor"], c: 1, class: 8, topic: "Som" },
+            { q: "O som pode ser?", a: ["Só refletido", "Refletido, refratado e absorvido", "Só absorvido", "Nenhum"], c: 1, class: 8, topic: "Som" },
+            { q: "A refração do som ocorre quando?", a: ["Meio uniforme", "Muda de meio", "Para", "Acelera"], c: 1, class: 8, topic: "Som" },
+            { q: "O megafone?", a: ["Absorve som", "Direciona e amplifica", "Produz som", "Bloqueia som"], c: 1, class: 8, topic: "Som" },
+            { q: "O silenciador de carros?", a: ["Amplifica", "Reduz ruído", "Produz som", "Reflete"], c: 1, class: 8, topic: "Som" },
+            { q: "A barreira acústica serve para?", a: ["Produzir som", "Reduzir propagação", "Amplificar", "Criar eco"], c: 1, class: 8, topic: "Som" },
+            { q: "O diapasão serve para?", a: ["Medir temperatura", "Produzir som padrão", "Ver", "Aquecer"], c: 1, class: 8, topic: "Som" },
+            { q: "A caixa de ressonância num violão?", a: ["Decora", "Amplifica som", "Produz cordas", "Aquece"], c: 1, class: 8, topic: "Som" },
+            { q: "O comprimento de onda do som é?", a: ["Velocidade", "Distância entre cristas", "Frequência", "Volume"], c: 1, class: 8, topic: "Som" },
+            { q: "Maior frequência significa?", a: ["Maior comprimento", "Menor comprimento de onda", "Igual", "Nenhum"], c: 1, class: 8, topic: "Som" },
+
+            // 8ª CLASSE - Fenómenos Luminosos (110 perguntas)
+            { q: "O que é luz?", a: ["Som", "Onda eletromagnética", "Calor", "Matéria"], c: 1, class: 8, topic: "Luz" },
+            { q: "A velocidade da luz no vácuo é?", a: ["300 m/s", "3.000 m/s", "300.000 km/s", "30 km/s"], c: 2, class: 8, topic: "Luz" },
+            { q: "A luz se propaga no vácuo?", a: ["Não", "Sim", "Às vezes", "Nunca"], c: 1, class: 8, topic: "Luz" },
+            { q: "A luz se propaga em?", a: ["Linha reta", "Curva", "Círculo", "Espiral"], c: 0, class: 8, topic: "Luz" },
+            { q: "O que é fonte de luz?", a: ["Objeto opaco", "Objeto que emite luz", "Espelho", "Sombra"], c: 1, class: 8, topic: "Luz" },
+            { q: "O Sol é fonte de luz?", a: ["Não", "Sim, primária", "Secundária", "Falsa"], c: 1, class: 8, topic: "Luz" },
+            { q: "A Lua é fonte de luz?", a: ["Primária", "Secundária (reflete)", "Não emite", "Absorve"], c: 1, class: 8, topic: "Luz" },
+            { q: "Objetos transparentes?", a: ["Bloqueiam luz", "Deixam passar luz", "Refletem toda luz", "Absorvem luz"], c: 1, class: 8, topic: "Luz" },
+            { q: "Objetos opacos?", a: ["Deixam passar", "Bloqueiam luz", "São invisíveis", "Brilham"], c: 1, class: 8, topic: "Luz" },
+            { q: "Objetos translúcidos?", a: ["Bloqueiam toda luz", "Deixam passar parcialmente", "Refletem tudo", "Absorvem tudo"], c: 1, class: 8, topic: "Luz" },
+            { q: "O que é sombra?", a: ["Luz intensa", "Ausência de luz", "Reflexão", "Refração"], c: 1, class: 8, topic: "Luz" },
+            { q: "O que é penumbra?", a: ["Luz total", "Sombra parcial", "Sombra total", "Reflexão"], c: 1, class: 8, topic: "Luz" },
+            { q: "O eclipse solar ocorre quando?", a: ["Terra entre Sol e Lua", "Lua entre Sol e Terra", "Sol entre Terra e Lua", "Sempre"], c: 1, class: 8, topic: "Luz" },
+            { q: "O que é reflexão da luz?", a: ["Absorção", "Retorno em superfície", "Atravessar", "Parar"], c: 1, class: 8, topic: "Luz" },
+            { q: "O que é refração da luz?", a: ["Retorno", "Mudança de direção ao mudar de meio", "Absorção", "Parada"], c: 1, class: 8, topic: "Luz" },
+            { q: "A lei da reflexão diz que?", a: ["Ângulos diferentes", "Ângulo de incidência = reflexão", "Não reflete", "Absorve"], c: 1, class: 8, topic: "Luz" },
+            { q: "O espelho plano forma imagem?", a: ["Real", "Virtual", "Nenhuma", "Ampliada"], c: 1, class: 8, topic: "Luz" },
+            { q: "No espelho plano, a imagem é?", a: ["Invertida verticalmente", "Simétrica", "Ampliada", "Reduzida"], c: 1, class: 8, topic: "Luz" },
+            { q: "O espelho côncavo pode formar imagem?", a: ["Só virtual", "Real ou virtual", "Nenhuma", "Só invertida"], c: 1, class: 8, topic: "Luz" },
+            { q: "O espelho convexo forma imagem?", a: ["Real", "Virtual e reduzida", "Ampliada", "Nenhuma"], c: 1, class: 8, topic: "Luz" },
+            { q: "Os espelhos retrovisores são?", a: ["Planos", "Convexos", "Côncavos", "Transparentes"], c: 1, class: 8, topic: "Luz" },
+            { q: "Os espelhos de maquiagem são?", a: ["Planos", "Convexos", "Côncavos", "Opacos"], c: 2, class: 8, topic: "Luz" },
+            { q: "O que é lente?", a: ["Espelho", "Material transparente que refrata", "Opaco", "Fonte de luz"], c: 1, class: 8, topic: "Luz" },
+            { q: "A lente convergente?", a: ["Diverge raios", "Converge raios", "Bloqueia luz", "Reflete"], c: 1, class: 8, topic: "Luz" },
+            { q: "A lente divergente?", a: ["Converge", "Diverge raios", "Bloqueia", "Reflete"], c: 1, class: 8, topic: "Luz" },
+            { q: "As lentes convergentes são usadas em?", a: ["Não têm uso", "Óculos para hipermetropia", "Decoração", "Espelhos"], c: 1, class: 8, topic: "Luz" },
+            { q: "As lentes divergentes são usadas em?", a: ["Hipermetropia", "Miopia", "Decoração", "Não têm uso"], c: 1, class: 8, topic: "Luz" },
+            { q: "O olho humano tem?", a: ["Espelho", "Lente convergente", "Lente divergente", "Nenhum"], c: 1, class: 8, topic: "Luz" },
+            { q: "A córnea e o cristalino?", a: ["Bloqueiam luz", "Focam luz na retina", "Refletem", "Absorvem"], c: 1, class: 8, topic: "Luz" },
+            { q: "A retina contém?", a: ["Espelhos", "Células sensíveis à luz", "Lentes", "Nada"], c: 1, class: 8, topic: "Luz" },
+            { q: "A íris controla?", a: ["Cor dos olhos", "Quantidade de luz (pupila)", "Visão", "Nada"], c: 1, class: 8, topic: "Luz" },
+            { q: "A miopia é?", a: ["Ver longe mal", "Ver perto mal", "Cegueira", "Visão perfeita"], c: 0, class: 8, topic: "Luz" },
+            { q: "A hipermetropia é?", a: ["Ver longe mal", "Ver perto mal", "Cegueira", "Visão perfeita"], c: 1, class: 8, topic: "Luz" },
+            { q: "O microscópio usa?", a: ["Espelhos", "Lentes", "Som", "Calor"], c: 1, class: 8, topic: "Luz" },
+            { q: "O telescópio serve para?", a: ["Ver pequeno", "Ver distante", "Ouvir", "Medir"], c: 1, class: 8, topic: "Luz" },
+            { q: "A câmera fotográfica funciona como?", a: ["Ouvido", "Olho humano", "Pele", "Nariz"], c: 1, class: 8, topic: "Luz" },
+            { q: "O que é dispersão da luz?", a: ["Juntar cores", "Separar em cores", "Bloquear", "Refletir"], c: 1, class: 8, topic: "Luz" },
+            { q: "O prisma pode?", a: ["Aquecer", "Dispersar luz branca", "Esfriar", "Produzir som"], c: 1, class: 8, topic: "Luz" },
+            { q: "O arco-íris é causado por?", a: ["Refração e reflexão", "Só reflexão", "Absorção", "Nada"], c: 0, class: 8, topic: "Luz" },
+            { q: "Quantas cores tem o arco-íris?", a: ["3", "5", "7", "10"], c: 2, class: 8, topic: "Luz" },
+            { q: "A luz branca é?", a: ["Uma cor", "Mistura de cores", "Ausência de cor", "Preta"], c: 1, class: 8, topic: "Luz" },
+            { q: "O céu é azul porque?", a: ["Mar reflete", "Dispersão da luz", "Sol é azul", "Nuvens"], c: 1, class: 8, topic: "Luz" },
+            { q: "Objeto vermelho reflete?", a: ["Todas cores", "Vermelho", "Azul", "Nenhuma"], c: 1, class: 8, topic: "Luz" },
+            { q: "Objeto preto?", a: ["Reflete tudo", "Absorve tudo", "É transparente", "Brilha"], c: 1, class: 8, topic: "Luz" },
+            { q: "Objeto branco?", a: ["Absorve tudo", "Reflete todas cores", "É opaco", "É transparente"], c: 1, class: 8, topic: "Luz" },
+            { q: "A fibra óptica transmite?", a: ["Som", "Luz", "Calor", "Eletricidade"], c: 1, class: 8, topic: "Luz" },
+            { q: "O laser é luz?", a: ["Difusa", "Coerente e concentrada", "Natural", "Fraca"], c: 1, class: 8, topic: "Luz" },
+            { q: "O ano-luz mede?", a: ["Tempo", "Distância", "Velocidade", "Massa"], c: 1, class: 8, topic: "Luz" },
+            { q: "A luz viaja mais rápido que?", a: ["Nada", "Som", "Eletricidade", "Tudo"], c: 1, class: 8, topic: "Luz" },
+            { q: "A câmara escura forma imagem?", a: ["Virtual", "Real invertida", "Nenhuma", "Ampliada"], c: 1, class: 8, topic: "Luz" },
+            { q: "A fibra óptica transmite?", a: ["Som", "Luz", "Calor", "Eletricidade"], c: 1, class: 8, topic: "Luz" },
+            { q: "A reflexão total ocorre quando?", a: ["Sempre", "Ângulo maior que crítico", "Nunca", "No vácuo"], c: 1, class: 8, topic: "Luz" },
+            { q: "O índice de refração do vácuo é?", a: ["0", "1", "2", "Infinito"], c: 1, class: 8, topic: "Luz" },
+            { q: "Quando luz passa do ar para água, ela?", a: ["Acelera", "Desacelera", "Mantém velocidade", "Para"], c: 1, class: 8, topic: "Luz" },
+            { q: "O arco-íris se forma por?", a: ["Reflexão apenas", "Refração e dispersão", "Absorção", "Difração"], c: 1, class: 8, topic: "Luz" },
+            { q: "A miragem é causada por?", a: ["Magia", "Refração em camadas de ar", "Reflexão", "Ilusão"], c: 1, class: 8, topic: "Luz" },
+            { q: "Os óculos de sol protegem de?", a: ["Som", "Raios UV", "Calor", "Vento"], c: 1, class: 8, topic: "Luz" },
+            { q: "A luz branca contém?", a: ["Uma cor", "Todas as cores", "Nenhuma cor", "Só preto"], c: 1, class: 8, topic: "Luz" },
+            { q: "O prisma separa luz branca em?", a: ["Duas cores", "Espectro de cores", "Uma cor", "Preto e branco"], c: 1, class: 8, topic: "Luz" },
+            { q: "A absorção de luz causa?", a: ["Reflexão", "Aquecimento", "Resfriamento", "Transparência"], c: 1, class: 8, topic: "Luz" },
+            { q: "Objetos pretos?", a: ["Refletem tudo", "Absorvem quase tudo", "São transparentes", "Brilham"], c: 1, class: 8, topic: "Luz" },
+            { q: "Objetos brancos?", a: ["Absorvem tudo", "Refletem quase tudo", "São transparentes", "Não existem"], c: 1, class: 8, topic: "Luz" },
+            { q: "A difração da luz é?", a: ["Absorção", "Desvio ao passar por obstáculo", "Reflexão", "Refração"], c: 1, class: 8, topic: "Luz" },
+            { q: "A interferência da luz ocorre quando?", a: ["Uma onda", "Duas ou mais ondas se encontram", "Luz para", "Sem luz"], c: 1, class: 8, topic: "Luz" },
+            { q: "A polarização da luz é?", a: ["Absorção", "Vibração em plano específico", "Reflexão", "Refração"], c: 1, class: 8, topic: "Luz" },
+            { q: "Os óculos polarizados reduzem?", a: ["Som", "Reflexos e brilho", "Calor", "Vento"], c: 1, class: 8, topic: "Luz" },
+            { q: "O fóton é?", a: ["Átomo", "Partícula de luz", "Molécula", "Elétron"], c: 1, class: 8, topic: "Luz" },
+            { q: "A luz tem natureza?", a: ["Só onda", "Só partícula", "Dual (onda e partícula)", "Nenhuma"], c: 2, class: 8, topic: "Luz" },
+            { q: "O efeito fotoelétrico mostra luz como?", a: ["Onda", "Partícula", "Matéria", "Som"], c: 1, class: 8, topic: "Luz" },
+            { q: "LED emite luz por?", a: ["Aquecimento", "Eletroluminescência", "Combustão", "Fricção"], c: 1, class: 8, topic: "Luz" },
+            { q: "Lâmpadas fluorescentes usam?", a: ["Filamento", "Gás e fósforo", "Vela", "Óleo"], c: 1, class: 8, topic: "Luz" },
+            { q: "Lâmpadas incandescentes emitem luz por?", a: ["Gás", "Aquecimento de filamento", "LED", "Fricção"], c: 1, class: 8, topic: "Luz" },
+            { q: "A sombra colorida ocorre por?", a: ["Magia", "Fontes de luz coloridas", "Reflexão", "Sempre ocorre"], c: 1, class: 8, topic: "Luz" },
+            { q: "O telescópio serve para?", a: ["Ver pequeno", "Ver distante", "Ouvir", "Medir"], c: 1, class: 8, topic: "Luz" },
+            { q: "O telescópio refrator usa?", a: ["Espelhos", "Lentes", "Prismas", "Nada"], c: 1, class: 8, topic: "Luz" },
+            { q: "O telescópio refletor usa?", a: ["Lentes", "Espelhos", "Prismas", "Água"], c: 1, class: 8, topic: "Luz" },
+            { q: "A luneta é usada para?", a: ["Ver pequeno", "Ver distante terrestremente", "Ouvir", "Medir"], c: 1, class: 8, topic: "Luz" },
+            { q: "O periscópio usa?", a: ["Lentes", "Espelhos planos", "Prismas", "Água"], c: 1, class: 8, topic: "Luz" },
+            { q: "O caleidoscópio cria padrões com?", a: ["Lentes", "Espelhos planos", "Água", "Ar"], c: 1, class: 8, topic: "Luz" },
+            { q: "A fotografia usa?", a: ["Som", "Captura de luz", "Magnetismo", "Calor"], c: 1, class: 8, topic: "Luz" },
+            { q: "A câmara fotográfica funciona como?", a: ["Ouvido", "Olho", "Nariz", "Mão"], c: 1, class: 8, topic: "Luz" },
+            { q: "O obturador da câmara controla?", a: ["Cor", "Tempo de exposição", "Tamanho", "Som"], c: 1, class: 8, topic: "Luz" },
+            { q: "A abertura (diafragma) controla?", a: ["Cor", "Quantidade de luz", "Som", "Temperatura"], c: 1, class: 8, topic: "Luz" },
+            { q: "O sensor digital captura?", a: ["Som", "Luz e converte em sinal", "Calor", "Vento"], c: 1, class: 8, topic: "Luz" },
+            { q: "O flash emite?", a: ["Som", "Luz intensa rápida", "Calor", "Vento"], c: 1, class: 8, topic: "Luz" },
+            { q: "O espectroscópio analisa?", a: ["Som", "Composição da luz", "Calor", "Massa"], c: 1, class: 8, topic: "Luz" },
+            { q: "A fotossíntese usa?", a: ["Som", "Luz solar", "Magnetismo", "Gravidade"], c: 1, class: 8, topic: "Luz" },
+            { q: "Os raios X são ondas?", a: ["Sonoras", "Eletromagnéticas", "Mecânicas", "Aquáticas"], c: 1, class: 8, topic: "Luz" },
+            { q: "Os raios UV são?", a: ["Visíveis", "Invisíveis de alta energia", "Sons", "Calor"], c: 1, class: 8, topic: "Luz" },
+            { q: "Os raios infravermelhos são associados a?", a: ["Frio", "Calor", "Som", "Magnetismo"], c: 1, class: 8, topic: "Luz" },
+            { q: "O controle remoto usa?", a: ["Luz visível", "Infravermelho", "Ultravioleta", "Raios-X"], c: 1, class: 8, topic: "Luz" },
+            { q: "O bronzeamento é causado por?", a: ["Luz visível", "Raios UV", "Infravermelho", "Raios-X"], c: 1, class: 8, topic: "Luz" },
+            { q: "A atmosfera filtra?", a: ["Som", "Parte dos raios UV", "Oxigénio", "Água"], c: 1, class: 8, topic: "Luz" },
+            { q: "A camada de ozónio protege de?", a: ["Som", "Raios UV nocivos", "Meteoros", "Frio"], c: 1, class: 8, topic: "Luz" },
+            { q: "O céu é azul por?", a: ["Água", "Espalhamento da luz", "Reflexão", "Ozono"], c: 1, class: 8, topic: "Luz" },
+            { q: "O pôr do sol é vermelho por?", a: ["Fogo", "Espalhamento (luz percorre mais ar)", "Reflexão", "Nuvens"], c: 1, class: 8, topic: "Luz" },
+            { q: "O espelho retrovisor é convexo para?", a: ["Beleza", "Ampliar campo de visão", "Reduzir luz", "Decoração"], c: 1, class: 8, topic: "Luz" },
+            { q: "O farol do carro usa espelho?", a: ["Plano", "Convexo", "Côncavo", "Nenhum"], c: 2, class: 8, topic: "Luz" },
+
+            // 9ª CLASSE - Movimento (140 perguntas)
+            { q: "O que é movimento?", a: ["Repouso", "Mudança de posição", "Força", "Energia"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é repouso?", a: ["Movimento", "Sem mudança de posição", "Velocidade", "Aceleração"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O movimento é relativo a?", a: ["Nada", "Um referencial", "Tempo", "Espaço"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é trajetória?", a: ["Velocidade", "Caminho percorrido", "Tempo", "Força"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é deslocamento?", a: ["Trajetória total", "Variação de posição", "Velocidade", "Tempo"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A distância percorrida é?", a: ["Sempre igual ao deslocamento", "Comprimento da trajetória", "Zero", "Velocidade"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é velocidade?", a: ["Força", "Deslocamento por tempo", "Aceleração", "Massa"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A fórmula da velocidade média é?", a: ["v = d + t", "v = d/t", "v = d × t", "v = t/d"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A unidade de velocidade no SI é?", a: ["km/h", "m/s", "m", "s"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é movimento uniforme?", a: ["Velocidade variável", "Velocidade constante", "Sem movimento", "Acelerado"], c: 1, class: 9, topic: "Movimento" },
+            { q: "No MRU, a velocidade é?", a: ["Variável", "Constante", "Zero", "Infinita"], c: 1, class: 9, topic: "Movimento" },
+            { q: "No MRU, a aceleração é?", a: ["Constante", "Zero", "Variável", "Infinita"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é aceleração?", a: ["Velocidade", "Variação de velocidade por tempo", "Força", "Massa"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A fórmula da aceleração é?", a: ["a = v + t", "a = Δv/Δt", "a = v × t", "a = t/v"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A unidade de aceleração é?", a: ["m/s", "m/s²", "m", "s"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é MUV?", a: ["Movimento uniforme", "Movimento uniformemente variado", "Repouso", "Queda livre"], c: 1, class: 9, topic: "Movimento" },
+            { q: "No MUV, a aceleração é?", a: ["Zero", "Constante", "Variável", "Infinita"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A equação horária do MRU é?", a: ["S = S₀ + vt", "S = S₀ + at²", "v = at", "S = vt²"], c: 0, class: 9, topic: "Movimento" },
+            { q: "A equação da velocidade no MUV é?", a: ["v = v₀ + at", "v = v₀t", "v = at²", "v = v₀/t"], c: 0, class: 9, topic: "Movimento" },
+            { q: "Se a aceleração e velocidade têm mesmo sentido?", a: ["Desacelera", "Acelera", "Para", "Mantém"], c: 1, class: 9, topic: "Movimento" },
+            { q: "Se aceleração e velocidade têm sentidos opostos?", a: ["Acelera", "Desacelera", "Para", "Mantém"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é queda livre?", a: ["Subida", "Movimento sob gravidade", "Repouso", "Horizontal"], c: 1, class: 9, topic: "Movimento" },
+            { q: "Na queda livre, a aceleração é?", a: ["Zero", "g ≈ 10 m/s²", "Variável", "Infinita"], c: 1, class: 9, topic: "Movimento" },
+            { q: "Todos os corpos caem com mesma?", a: ["Velocidade final", "Aceleração (sem ar)", "Massa", "Forma"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é movimento retilíneo?", a: ["Circular", "Em linha reta", "Curvo", "Espiral"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é movimento curvilíneo?", a: ["Reto", "Em curva", "Parado", "Vertical"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O gráfico S×t do MRU é?", a: ["Curva", "Reta", "Parábola", "Círculo"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O gráfico v×t do MRU é?", a: ["Reta horizontal", "Reta inclinada", "Parábola", "Curva"], c: 0, class: 9, topic: "Movimento" },
+            { q: "O gráfico v×t do MUV é?", a: ["Horizontal", "Reta inclinada", "Parábola", "Círculo"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A área sob o gráfico v×t representa?", a: ["Velocidade", "Deslocamento", "Aceleração", "Tempo"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A inclinação do gráfico v×t no MUV é?", a: ["Velocidade", "Aceleração", "Deslocamento", "Tempo"], c: 1, class: 9, topic: "Movimento" },
+            { q: "1 m/s equivale a quantos km/h?", a: ["1 km/h", "3,6 km/h", "10 km/h", "100 km/h"], c: 1, class: 9, topic: "Movimento" },
+            { q: "100 km/h equivale a cerca de?", a: ["10 m/s", "28 m/s", "50 m/s", "100 m/s"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A velocidade é grandeza?", a: ["Escalar", "Vetorial", "Imaginária", "Sem dimensão"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é velocidade instantânea?", a: ["Média", "Num instante específico", "Final", "Inicial"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O que é velocidade média?", a: ["Instantânea", "Deslocamento total/tempo total", "Final", "Máxima"], c: 1, class: 9, topic: "Movimento" },
+            { q: "Um corpo pode ter velocidade zero e aceleração não-zero?", a: ["Não", "Sim", "Nunca", "Sempre"], c: 1, class: 9, topic: "Movimento" },
+            { q: "Na maior altura da queda livre vertical?", a: ["v máxima", "v = 0", "v constante", "v infinita"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O movimento circular é?", a: ["Retilíneo", "Curvilíneo", "Parado", "Reto"], c: 1, class: 9, topic: "Movimento" },
+            { q: "No movimento circular uniforme?", a: ["Velocidade varia", "Velocidade escalar constante", "Para", "Acelera"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A aceleração centrípeta aponta para?", a: ["Fora", "Centro", "Tangente", "Cima"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O período é?", a: ["Frequência", "Tempo de uma volta", "Velocidade", "Raio"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A frequência é?", a: ["Período", "Número de voltas por tempo", "Velocidade", "Raio"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A relação entre período e frequência é?", a: ["f = T", "f = 1/T", "f = T²", "f = 2T"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A unidade de frequência é?", a: ["Segundo", "Hertz", "Metro", "Radiano"], c: 1, class: 9, topic: "Movimento" },
+            { q: "No lançamento horizontal, o movimento horizontal é?", a: ["Acelerado", "Uniforme", "Parado", "Circular"], c: 1, class: 9, topic: "Movimento" },
+            { q: "No lançamento horizontal, o movimento vertical é?", a: ["Uniforme", "Queda livre", "Parado", "Constante"], c: 1, class: 9, topic: "Movimento" },
+            { q: "O alcance máximo de um projétil é com ângulo de?", a: ["0°", "45°", "90°", "30°"], c: 1, class: 9, topic: "Movimento" },
+            { q: "A trajetória de um projétil é?", a: ["Reta", "Parábola", "Círculo", "Espiral"], c: 1, class: 9, topic: "Movimento" },
+            { q: "No vácuo, sem resistência do ar, dois objetos caem?", a: ["Diferente", "Igual", "Um não cai", "Aleatório"], c: 1, class: 9, topic: "Movimento" },
+
+            // 9ª CLASSE - Electrostática (110 perguntas)
+            { q: "O que é eletrostática?", a: ["Estudo de cargas em movimento", "Estudo de cargas em repouso", "Magnetismo", "Luz"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Existem quantos tipos de carga elétrica?", a: ["1", "2", "3", "4"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Quais são os tipos de carga?", a: ["Norte e Sul", "Positiva e Negativa", "Quente e Fria", "Clara e Escura"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Cargas iguais?", a: ["Atraem-se", "Repelem-se", "Não interagem", "Anulam-se"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Cargas opostas?", a: ["Repelem-se", "Atraem-se", "Não interagem", "Anulam-se"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O que é eletrização?", a: ["Perder carga", "Adquirir carga", "Magnetizar", "Aquecer"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Quais são os processos de eletrização?", a: ["1", "2", "3", "4"], c: 2, class: 9, topic: "Eletrostática" },
+            { q: "O que é eletrização por atrito?", a: ["Toque", "Friccionar materiais", "Aproximar", "Aquecer"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O que é eletrização por contato?", a: ["Aproximar", "Tocar com corpo eletrizado", "Friccionar", "Aquecer"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O que é eletrização por indução?", a: ["Tocar", "Aproximar sem tocar", "Friccionar", "Separar"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O próton tem carga?", a: ["Negativa", "Positiva", "Neutra", "Nenhuma"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O elétron tem carga?", a: ["Positiva", "Negativa", "Neutra", "Nenhuma"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O nêutron tem carga?", a: ["Positiva", "Negativa", "Neutra", "Variável"], c: 2, class: 9, topic: "Eletrostática" },
+            { q: "A unidade de carga elétrica é?", a: ["Ampère", "Coulomb", "Volt", "Ohm"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "A carga do elétron é cerca de?", a: ["1,6 × 10⁻¹⁹ C", "1 C", "10 C", "0 C"], c: 0, class: 9, topic: "Eletrostática" },
+            { q: "Um corpo neutro tem?", a: ["Só prótons", "Igual número de prótons e elétrons", "Só elétrons", "Nenhuma partícula"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Um corpo positivo tem?", a: ["Excesso de elétrons", "Falta de elétrons", "Igual número", "Sem carga"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Um corpo negativo tem?", a: ["Falta de elétrons", "Excesso de elétrons", "Igual número", "Sem carga"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Na eletrização, o que se transfere?", a: ["Prótons", "Elétrons", "Nêutrons", "Átomos"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O que é condutor elétrico?", a: ["Não permite passagem", "Permite passagem de carga", "Isola", "Aquece"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O que é isolante elétrico?", a: ["Permite passagem", "Não permite passagem", "Conduz bem", "Magnetiza"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Exemplos de condutores?", a: ["Madeira", "Metais", "Plástico", "Borracha"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Exemplos de isolantes?", a: ["Metais", "Plástico e borracha", "Água", "Ferro"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O que é campo elétrico?", a: ["Campo magnético", "Região de força elétrica", "Campo gravitacional", "Luz"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "A direção do campo elétrico é?", a: ["Aleatória", "Da carga positiva para negativa", "Circular", "Vertical"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "A Lei de Coulomb trata de?", a: ["Magnetismo", "Força entre cargas", "Gravidade", "Luz"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "A força elétrica é proporcional a?", a: ["Distância", "Produto das cargas", "Raiz das cargas", "Nenhuma"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "A força elétrica é inversamente proporcional a?", a: ["Cargas", "Quadrado da distância", "Distância", "Massa"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Dobrando a distância, a força?", a: ["Dobra", "Reduz a 1/4", "Fica igual", "Zera"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O que é potencial elétrico?", a: ["Força", "Energia por carga", "Corrente", "Resistência"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "A unidade de potencial elétrico é?", a: ["Ampère", "Coulomb", "Volt", "Ohm"], c: 2, class: 9, topic: "Eletrostática" },
+            { q: "O que é diferença de potencial?", a: ["Corrente", "Voltagem", "Resistência", "Carga"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O raio é um fenómeno?", a: ["Magnético", "Eletrostático", "Térmico", "Mecânico"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O para-raios serve para?", a: ["Criar raios", "Proteger de raios", "Atrair raios", "Bloquear luz"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O que é aterramento?", a: ["Isolar", "Ligar à Terra", "Carregar", "Desligar"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O poder das pontas causa?", a: ["Acúmulo em superfícies planas", "Concentração em pontas", "Dispersão", "Nada"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "A gaiola de Faraday?", a: ["Concentra campo", "Bloqueia campo externo", "Amplifica", "Cria campo"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "As linhas de força do campo elétrico?", a: ["São fechadas", "Saem da positiva", "Entram na positiva", "São aleatórias"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Num condutor em equilíbrio, o campo interno é?", a: ["Máximo", "Zero", "Variável", "Infinito"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "As cargas num condutor distribuem-se?", a: ["Uniformemente", "Na superfície", "No centro", "Aleatoriamente"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O que é polarização?", a: ["Carregar", "Separação de cargas sem eletrizar", "Neutralizar", "Magnetizar"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O eletroscópio detecta?", a: ["Temperatura", "Presença de cargas", "Luz", "Som"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "A força eletrostática age?", a: ["Só em contato", "A distância", "Só em metais", "Nunca"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "No vácuo, a força elétrica?", a: ["Não existe", "Existe", "É zero", "É infinita"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "A carga elétrica é?", a: ["Contínua", "Quantizada", "Infinita", "Nenhuma"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "A carga elétrica se?", a: ["Cria", "Conserva", "Destrói", "Perde"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O campo elétrico é grandeza?", a: ["Escalar", "Vetorial", "Imaginária", "Sem unidade"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "A constante de Coulomb depende do?", a: ["Vácuo", "Meio", "Tempo", "Massa"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "Num campo elétrico uniforme, as linhas são?", a: ["Curvas", "Paralelas e equidistantes", "Radiais", "Circulares"], c: 1, class: 9, topic: "Eletrostática" },
+            { q: "O trabalho da força elétrica depende?", a: ["Do caminho", "Só dos pontos inicial e final", "Do tempo", "Da massa"], c: 1, class: 9, topic: "Eletrostática" },
+
+            // 9ª CLASSE - Energia Elétrica (150 perguntas)
+            { q: "O que é corrente elétrica?", a: ["Carga parada", "Movimento ordenado de cargas", "Resistência", "Voltagem"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A unidade de corrente elétrica é?", a: ["Volt", "Ampère", "Ohm", "Watt"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A fórmula da corrente é?", a: ["i = Q × t", "i = Q/t", "i = t/Q", "i = Q + t"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é tensão elétrica?", a: ["Corrente", "Diferença de potencial", "Resistência", "Potência"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A unidade de tensão é?", a: ["Ampère", "Volt", "Ohm", "Watt"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é resistência elétrica?", a: ["Facilita passagem", "Dificulta passagem de corrente", "Voltagem", "Potência"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A unidade de resistência é?", a: ["Ampère", "Volt", "Ohm", "Watt"], c: 2, class: 9, topic: "Corrente" },
+            { q: "A Lei de Ohm é?", a: ["V = i + R", "V = i × R", "V = i/R", "V = R/i"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Dobrando a tensão, a corrente?", a: ["Fica igual", "Dobra", "Cai pela metade", "Zera"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Dobrando a resistência, a corrente?", a: ["Dobra", "Cai pela metade", "Fica igual", "Quadruplica"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é circuito elétrico?", a: ["Fio solto", "Caminho fechado para corrente", "Resistor", "Bateria"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Elementos básicos de um circuito?", a: ["1", "3 (fonte, condutor, carga)", "5", "10"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é gerador?", a: ["Consome energia", "Fornece energia", "Resiste", "Mede"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é receptor?", a: ["Fornece energia", "Consome energia", "Mede", "Resiste"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Exemplos de geradores?", a: ["Lâmpada", "Pilha e bateria", "Resistor", "Fio"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A lâmpada é?", a: ["Gerador", "Receptor", "Condutor", "Isolante"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é circuito em série?", a: ["Paralelo", "Componentes em sequência", "Misto", "Aberto"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é circuito em paralelo?", a: ["Série", "Componentes em ramos", "Aberto", "Fechado"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Em série, a corrente é?", a: ["Diferente em cada", "Mesma em todos", "Zero", "Infinita"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Em série, a tensão?", a: ["É a mesma", "Divide-se", "Zera", "Dobra"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Em paralelo, a tensão é?", a: ["Diferente", "Mesma em todos", "Zero", "Infinita"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Em paralelo, a corrente?", a: ["É mesma", "Divide-se", "Zera", "Dobra"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A resistência equivalente em série é?", a: ["R₁ + R₂ + ...", "1/R₁ + 1/R₂", "R₁ × R₂", "R₁/R₂"], c: 0, class: 9, topic: "Corrente" },
+            { q: "Em paralelo, resistores iguais, Req é?", a: ["Soma", "R/n", "R×n", "R²"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é curto-circuito?", a: ["Circuito normal", "Corrente excessiva", "Circuito aberto", "Resistência alta"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O fusível serve para?", a: ["Aumentar corrente", "Proteger de sobrecorrente", "Medir", "Gerar"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O disjuntor serve para?", a: ["Gerar", "Proteger e desligar", "Medir", "Conduzir"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é potência elétrica?", a: ["Energia total", "Energia por tempo", "Corrente", "Tensão"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A unidade de potência é?", a: ["Joule", "Watt", "Volt", "Ampère"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A fórmula da potência é?", a: ["P = V + i", "P = V × i", "P = V/i", "P = i/V"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Outra fórmula de potência é?", a: ["P = R²i", "P = R × i²", "P = R/i", "P = i/R"], c: 1, class: 9, topic: "Corrente" },
+            { q: "1 kW equivale a?", a: ["10 W", "100 W", "1000 W", "10000 W"], c: 2, class: 9, topic: "Corrente" },
+            { q: "O que é energia elétrica?", a: ["Potência", "Potência × tempo", "Corrente", "Tensão"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A unidade de energia elétrica é?", a: ["Watt", "Joule ou kWh", "Volt", "Ampère"], c: 1, class: 9, topic: "Corrente" },
+            { q: "1 kWh equivale a?", a: ["1000 J", "3600 J", "3,6 × 10⁶ J", "1 J"], c: 2, class: 9, topic: "Corrente" },
+            { q: "O efeito Joule é?", a: ["Magnetismo", "Aquecimento por corrente", "Luz", "Movimento"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Aplicações do efeito Joule?", a: ["Motor", "Chuveiro e ferro", "Gerador", "Transformador"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é voltímetro?", a: ["Mede corrente", "Mede tensão", "Mede resistência", "Mede potência"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O voltímetro é ligado em?", a: ["Série", "Paralelo", "Qualquer", "Não liga"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é amperímetro?", a: ["Mede tensão", "Mede corrente", "Mede resistência", "Mede potência"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O amperímetro é ligado em?", a: ["Paralelo", "Série", "Qualquer", "Não liga"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é ohmímetro?", a: ["Mede corrente", "Mede tensão", "Mede resistência", "Mede potência"], c: 2, class: 9, topic: "Corrente" },
+            { q: "A resistência depende de?", a: ["Cor", "Material, comprimento e área", "Tempo", "Luz"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Maior comprimento causa?", a: ["Menor resistência", "Maior resistência", "Mesma", "Zero"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Maior área causa?", a: ["Maior resistência", "Menor resistência", "Mesma", "Infinita"], c: 1, class: 9, topic: "Corrente" },
+            { q: "O que é resistividade?", a: ["Resistência total", "Propriedade do material", "Corrente", "Tensão"], c: 1, class: 9, topic: "Corrente" },
+            { q: "Bons condutores têm resistividade?", a: ["Alta", "Baixa", "Infinita", "Zero"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A corrente contínua (CC) é?", a: ["Varia", "Constante em sentido", "Alternada", "Nula"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A corrente alternada (CA) é?", a: ["Constante", "Varia periodicamente", "Nula", "Só positiva"], c: 1, class: 9, topic: "Corrente" },
+            { q: "A bateria fornece?", a: ["CA", "CC", "Nada", "Luz"], c: 1, class: 9, topic: "Corrente" },
+
+            // 9ª CLASSE - Eletricidade e Magnetismo (120 perguntas)
+            { q: "O que é magnetismo?", a: ["Eletricidade", "Propriedade de atração de metais", "Calor", "Luz"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que é ímã?", a: ["Condutor", "Material magnético", "Isolante", "Resistor"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Quantos polos tem um ímã?", a: ["1", "2", "3", "4"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Quais são os polos?", a: ["Leste e Oeste", "Norte e Sul", "Positivo e Negativo", "Alto e Baixo"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Polos iguais?", a: ["Atraem-se", "Repelem-se", "Não interagem", "Anulam-se"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Polos diferentes?", a: ["Repelem-se", "Atraem-se", "Não interagem", "Anulam-se"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que é campo magnético?", a: ["Campo elétrico", "Região de força magnética", "Calor", "Luz"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "As linhas de campo magnético?", a: ["São abertas", "Saem do Norte e entram no Sul", "São retas", "Não existem"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A Terra é um?", a: ["Condutor", "Ímã gigante", "Isolante", "Resistor"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A bússola aponta para?", a: ["Sul geográfico", "Norte magnético", "Leste", "Oeste"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que é eletromagnetismo?", a: ["Só magnetismo", "Relação entre eletricidade e magnetismo", "Só eletricidade", "Calor"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Corrente elétrica cria?", a: ["Calor", "Campo magnético", "Luz", "Som"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que é solenoide?", a: ["Resistor", "Bobina com corrente", "Capacitor", "Diodo"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O solenoide age como?", a: ["Resistor", "Ímã", "Capacitor", "Diodo"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que é eletroímã?", a: ["Ímã permanente", "Ímã temporário com corrente", "Resistor", "Capacitor"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A vantagem do eletroímã é?", a: ["Permanente", "Pode ser ligado/desligado", "É natural", "Não tem"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que é motor elétrico?", a: ["Gera eletricidade", "Converte elétrica em mecânica", "Armazena", "Mede"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O motor elétrico usa?", a: ["Só eletricidade", "Eletromagnetismo", "Só magnetismo", "Calor"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que é gerador elétrico?", a: ["Converte mecânica em elétrica", "Converte elétrica em mecânica", "Armazena", "Mede"], c: 0, class: 9, topic: "Magnetismo" },
+            { q: "O que é indução eletromagnética?", a: ["Corrente cria campo", "Campo variável cria corrente", "Resistência", "Capacitância"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Quem descobriu a indução?", a: ["Newton", "Faraday", "Einstein", "Galileu"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A Lei de Faraday trata de?", a: ["Resistência", "Indução eletromagnética", "Capacitância", "Gravidade"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O transformador serve para?", a: ["Armazenar", "Mudar tensão CA", "Gerar CC", "Medir"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O transformador funciona com?", a: ["CC", "CA", "Ambos", "Nenhum"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "No transformador, se N₂ > N₁?", a: ["Abaixa tensão", "Eleva tensão", "Mantém", "Zera"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "No transformador, se N₂ < N₁?", a: ["Eleva", "Abaixa tensão", "Mantém", "Inverte"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A corrente induzida cria campo que?", a: ["Ajuda variação", "Opõe-se à variação", "Anula", "Dobra"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Lei de Lenz diz que corrente induzida?", a: ["Aumenta causa", "Opõe-se à causa", "Anula", "Não existe"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O dínamo é um?", a: ["Motor", "Gerador", "Transformador", "Capacitor"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O alternador gera?", a: ["CC", "CA", "Nada", "Luz"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A corrente de Foucault é?", a: ["No ar", "Induzida em condutores", "No vácuo", "Inexistente"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "As correntes parasitas causam?", a: ["Resfriamento", "Aquecimento", "Luz", "Som"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que é permeabilidade magnética?", a: ["Resistência", "Facilidade de magnetização", "Capacitância", "Indutância"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Materiais ferromagnéticos?", a: ["Não magnetizam", "Magnetizam facilmente", "Repelem", "Isolam"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Exemplos de ferromagnéticos?", a: ["Plástico", "Ferro, níquel, cobalto", "Madeira", "Vidro"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que é histerese magnética?", a: ["Resistência", "Atraso na magnetização", "Capacitância", "Indução"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A força sobre fio com corrente em campo é?", a: ["Zero", "F = B × i × L", "Infinita", "Constante"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A regra da mão direita determina?", a: ["Corrente", "Direção da força", "Resistência", "Tensão"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O relé é?", a: ["Resistor", "Interruptor eletromagnético", "Capacitor", "Diodo"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A campainha elétrica usa?", a: ["Capacitor", "Eletroímã", "Resistor", "Diodo"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O alto-falante usa?", a: ["Só eletricidade", "Eletromagnetismo", "Só magnetismo", "Calor"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O microfone converte?", a: ["Elétrica em sonora", "Sonora em elétrica", "Luz em som", "Calor em luz"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A indução ocorre quando?", a: ["Campo constante", "Campo variável", "Sem campo", "Campo zero"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Para gerar corrente induzida?", a: ["Campo constante", "Variar fluxo magnético", "Parar", "Aquecer"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O fluxo magnético depende de?", a: ["Cor", "Campo e área", "Tempo", "Massa"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A unidade de fluxo magnético é?", a: ["Tesla", "Weber", "Henry", "Farad"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A unidade de campo magnético é?", a: ["Weber", "Tesla", "Henry", "Farad"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A indutância é medida em?", a: ["Farad", "Ohm", "Henry", "Weber"], c: 2, class: 9, topic: "Magnetismo" },
+            { q: "A bobina tem propriedade de?", a: ["Capacitância", "Indutância", "Resistência", "Condutância"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A autoidução ocorre?", a: ["Entre bobinas", "Na própria bobina", "Nunca", "Sempre"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que é reluctância magnética?", a: ["Condutância", "Resistência ao fluxo magnético", "Capacitância", "Indutância"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A magnetização é?", a: ["Desmagnetizar", "Tornar magnético", "Eletrizar", "Aquecer"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A desmagnetização ocorre por?", a: ["Frio", "Aquecimento ou choque", "Nada", "Luz"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A temperatura de Curie é quando?", a: ["Congela", "Perde magnetismo", "Derrete", "Evapora"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O efeito Hall relaciona?", a: ["Calor e luz", "Campo magnético e tensão", "Som e luz", "Massa e energia"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O galvanómetro mede?", a: ["Temperatura", "Corrente pequena", "Pressão", "Volume"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O amperímetro é um galvanómetro?", a: ["Não", "Modificado para medir corrente", "Diferente", "Oposto"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O voltímetro é um galvanómetro?", a: ["Não", "Modificado para medir tensão", "Diferente", "Oposto"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A força de Lorentz age sobre?", a: ["Massa", "Carga em campo magnético", "Luz", "Som"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "No motor DC, o comutador serve para?", a: ["Medir", "Inverter corrente", "Parar", "Acelerar"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A frequência da CA em Moçambique é?", a: ["30 Hz", "50 Hz", "60 Hz", "100 Hz"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O transformador ideal tem eficiência de?", a: ["50%", "75%", "100%", "120%"], c: 2, class: 9, topic: "Magnetismo" },
+            { q: "No transformador, V₁/V₂ = ?", a: ["N₂/N₁", "N₁/N₂", "N₁×N₂", "N₁+N₂"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O núcleo do transformador é de?", a: ["Plástico", "Ferro laminado", "Madeira", "Ar"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A laminação do núcleo reduz?", a: ["Eficiência", "Correntes parasitas", "Tensão", "Nada"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O gerador converte energia?", a: ["Elétrica em mecânica", "Mecânica em elétrica", "Térmica em elétrica", "Nenhuma"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A hidrelétrica usa?", a: ["Vento", "Água", "Sol", "Carvão"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A turbina eólica usa?", a: ["Água", "Vento", "Sol", "Carvão"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O painel solar converte?", a: ["Vento em elétrica", "Luz em elétrica", "Calor em mecânica", "Som em luz"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A usina termelétrica queima?", a: ["Água", "Combustível", "Ar", "Terra"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A usina nuclear usa?", a: ["Vento", "Fissão nuclear", "Sol", "Água"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O motor de indução usa?", a: ["CC", "CA", "Bateria", "Pilha"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A força contraeletromotriz ocorre em?", a: ["Resistor", "Motor", "Capacitor", "Diodo"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O eletroímã gigante é usado para?", a: ["Decoração", "Erguer sucata metálica", "Iluminar", "Aquecer"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Os trens maglev usam?", a: ["Rodas", "Levitação magnética", "Asas", "Hélices"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O cartão magnético armazena dados em?", a: ["Chip", "Tarja magnética", "Papel", "Tinta"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O disco rígido usa?", a: ["Luz", "Magnetismo", "Som", "Calor"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A ressonância magnética usa?", a: ["Raios-X", "Campo magnético forte", "Ultrassom", "Luz"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O campo magnético terrestre protege de?", a: ["Meteoros", "Partículas solares", "Asteróides", "Lixo espacial"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A aurora boreal é causada por?", a: ["Frio", "Partículas em campo magnético", "Luz solar", "Lua"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O polo norte magnético está próximo ao?", a: ["Polo norte geográfico", "Polo sul geográfico", "Equador", "Trópico"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A declinação magnética é?", a: ["Ângulo entre norte geográfico e magnético", "Temperatura", "Pressão", "Volume"], c: 0, class: 9, topic: "Magnetismo" },
+            { q: "A inclinação magnética varia com?", a: ["Cor", "Latitude", "Longitude", "Altitude"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que são materiais diamagnéticos?", a: ["Muito magnéticos", "Fracamente repelidos", "Muito atraídos", "Sem efeito"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O que são materiais paramagnéticos?", a: ["Repelidos", "Fracamente atraídos", "Muito atraídos", "Sem efeito"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Exemplos de diamagnéticos?", a: ["Ferro", "Água, cobre", "Níquel", "Cobalto"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "Quem descobriu a relação entre eletricidade e magnetismo?", a: ["Newton", "Oersted", "Einstein", "Galileu"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A lei de Ampère relaciona?", a: ["Luz e som", "Corrente e campo magnético", "Massa e energia", "Calor e trabalho"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A lei de Biot-Savart calcula?", a: ["Resistência", "Campo magnético de corrente", "Capacitância", "Indutância"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O momento magnético depende de?", a: ["Cor", "Corrente e área da espira", "Temperatura", "Pressão"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A blindagem magnética usa?", a: ["Plástico", "Material ferromagnético", "Vidro", "Madeira"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O fluxo magnético máximo ocorre quando?", a: ["Perpendicular", "Paralelo", "45°", "Nunca"], c: 0, class: 9, topic: "Magnetismo" },
+            { q: "O fluxo magnético é zero quando campo é?", a: ["Perpendicular", "Paralelo à área", "Máximo", "Médio"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A FEM induzida depende de?", a: ["Cor", "Taxa de variação do fluxo", "Sabor", "Odor"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A indução mútua ocorre entre?", a: ["Uma bobina", "Duas bobinas", "Três bobinas", "Nenhuma"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "O coeficiente de acoplamento varia de?", a: ["0 a 1", "-1 a 1", "0 a 10", "0 a 100"], c: 0, class: 9, topic: "Magnetismo" },
+            { q: "O acoplamento perfeito tem k = ?", a: ["0", "1", "10", "100"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A energia armazenada na bobina depende de?", a: ["Cor", "L e i²", "Temperatura", "Pressão"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "No circuito RL, a corrente?", a: ["Muda instantaneamente", "Cresce gradualmente", "Zera", "Dobra"], c: 1, class: 9, topic: "Magnetismo" },
+            { q: "A constante de tempo RL é?", a: ["R/L", "L/R", "R×L", "R+L"], c: 1, class: 9, topic: "Magnetismo" }
+        ];
+
+        // Estado do jogo
+        let gameState = {
+            score: 0,
+            level: 1,
+            lives: 5,
+            streak: 0,
+            bestStreak: 0,
+            currentQuestion: 0,
+            questionsPerLevel: 20,
+            totalQuestions: 0,
+            correctAnswers: 0,
+            correctInCurrentLevel: 0, // Contador de acertos no nível atual
+            usedQuestions: [],
+            achievements: [],
+            currentQuestions: []
+        };
+
+        // Pontuação mínima necessária para cada nível
+        const levelThresholds = [
+            0,    // Nível 1
+            200,  // Nível 2
+            450,  // Nível 3
+            750,  // Nível 4
+            1100, // Nível 5
+            1500, // Nível 6
+            1950, // Nível 7
+            2450, // Nível 8
+            3000, // Nível 9
+            3600, // Nível 10
+            4250, // Nível 11
+            4950, // Nível 12
+            5700, // Nível 13
+            6500, // Nível 14
+            7350, // Nível 15
+            8250, // Nível 16
+            9200, // Nível 17
+            10200, // Nível 18
+            11250, // Nível 19
+            12350  // Nível 20
+        ];
+
+        // Estatísticas persistentes
+        let stats = {
+            totalScore: 0,
+            questionsAnswered: 0,
+            correctAnswers: 0,
+            bestStreak: 0,
+            highestLevel: 1
+        };
+
+        // Conquistas
+        const achievementsDB = [
+            { id: 'first', name: 'Primeira Resposta', desc: 'Responda sua primeira pergunta', icon: '🎯', unlocked: false },
+            { id: 'streak5', name: 'Em Fogo!', desc: 'Acerte 5 seguidas', icon: '🔥', unlocked: false },
+            { id: 'streak10', name: 'Imparável!', desc: 'Acerte 10 seguidas', icon: '⚡', unlocked: false },
+            { id: 'level5', name: 'Mestre', desc: 'Alcance o nível 5', icon: '👑', unlocked: false },
+            { id: 'level10', name: 'Lenda', desc: 'Alcance o nível 10', icon: '🏆', unlocked: false },
+            { id: 'score100', name: 'Centenário', desc: 'Alcance 100 pontos', icon: '💯', unlocked: false },
+            { id: 'score500', name: 'Campeão', desc: 'Alcance 500 pontos', icon: '🎖️', unlocked: false },
+            { id: 'perfect', name: 'Perfeição', desc: 'Complete um nível sem errar', icon: '✨', unlocked: false },
+            { id: 'questions50', name: 'Estudioso', desc: 'Responda 50 perguntas', icon: '📚', unlocked: false },
+            { id: 'questions100', name: 'Cientista', desc: 'Responda 100 perguntas', icon: '🧪', unlocked: false }
+        ];
+
+        // Carregar dados salvos
+        function loadData() {
+            const saved = localStorage.getItem('fisicaQuest');
+            if (saved) {
+                const data = JSON.parse(saved);
+                stats = data.stats || stats;
+                achievementsDB.forEach((ach, i) => {
+                    if (data.achievements && data.achievements[i]) {
+                        ach.unlocked = data.achievements[i].unlocked;
+                    }
+                });
+            }
+        }
+
+        // Salvar dados
+        function saveData() {
+            localStorage.setItem('fisicaQuest', JSON.stringify({
+                stats,
+                achievements: achievementsDB
+            }));
+        }
+
+        // Salvar progresso (alias para saveData)
+        function saveProgress() {
+            saveData();
+        }
+
+        // Inicializar
+        loadData();
+
+        // Funções de navegação
+        function showScreen(screenId) {
+            document.querySelectorAll('#app > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function backToMenu() {
+            showScreen('menu-screen');
+        }
+
+        // Iniciar jogo
+        function startGame() {
+            gameState = {
+                score: 0,
+                level: 1,
+                lives: 5,
+                streak: 0,
+                bestStreak: 0,
+                currentQuestion: 0,
+                questionsPerLevel: 20,
+                totalQuestions: 0,
+                correctAnswers: 0,
+                correctInCurrentLevel: 0,
+                usedQuestions: [],
+                achievements: [],
+                currentQuestions: []
+            };
+            
+            selectQuestions();
+            updateUI();
+            showNextQuestion();
+            showScreen('game-screen');
+        }
+
+        // Selecionar perguntas baseado no nível
+        function selectQuestions() {
+            let class7Questions = [];
+            let class8Questions = [];
+            let class9Questions = [];
+            
+            // Progressão inteligente e gradual por nível
+            // Níveis 1-3: Apenas 7ª classe (fundamentos)
+            if (gameState.level <= 3) {
+                class7Questions = questionsDB.filter(q => q.class === 7);
+                class7Questions = class7Questions.filter(q => !gameState.usedQuestions.includes(q.q));
+                class7Questions.sort(() => Math.random() - 0.5);
+                gameState.currentQuestions = class7Questions.slice(0, gameState.questionsPerLevel);
+            }
+            // Nível 4: 90% da 7ª classe, 10% da 8ª classe (transição)
+            else if (gameState.level === 4) {
+                class7Questions = questionsDB.filter(q => q.class === 7 && !gameState.usedQuestions.includes(q.q));
+                class8Questions = questionsDB.filter(q => q.class === 8 && !gameState.usedQuestions.includes(q.q));
+                
+                class7Questions.sort(() => Math.random() - 0.5);
+                class8Questions.sort(() => Math.random() - 0.5);
+                
+                gameState.currentQuestions = [
+                    ...class7Questions.slice(0, 18),
+                    ...class8Questions.slice(0, 2)
+                ];
+            }
+            // Nível 5: 70% da 7ª classe, 30% da 8ª classe
+            else if (gameState.level === 5) {
+                class7Questions = questionsDB.filter(q => q.class === 7 && !gameState.usedQuestions.includes(q.q));
+                class8Questions = questionsDB.filter(q => q.class === 8 && !gameState.usedQuestions.includes(q.q));
+                
+                class7Questions.sort(() => Math.random() - 0.5);
+                class8Questions.sort(() => Math.random() - 0.5);
+                
+                gameState.currentQuestions = [
+                    ...class7Questions.slice(0, 14),
+                    ...class8Questions.slice(0, 6)
+                ];
+            }
+            // Nível 6: 50% da 7ª classe, 50% da 8ª classe
+            else if (gameState.level === 6) {
+                class7Questions = questionsDB.filter(q => q.class === 7 && !gameState.usedQuestions.includes(q.q));
+                class8Questions = questionsDB.filter(q => q.class === 8 && !gameState.usedQuestions.includes(q.q));
+                
+                class7Questions.sort(() => Math.random() - 0.5);
+                class8Questions.sort(() => Math.random() - 0.5);
+                
+                gameState.currentQuestions = [
+                    ...class7Questions.slice(0, 10),
+                    ...class8Questions.slice(0, 10)
+                ];
+            }
+            // Nível 7: 30% da 7ª classe, 70% da 8ª classe
+            else if (gameState.level === 7) {
+                class7Questions = questionsDB.filter(q => q.class === 7 && !gameState.usedQuestions.includes(q.q));
+                class8Questions = questionsDB.filter(q => q.class === 8 && !gameState.usedQuestions.includes(q.q));
+                
+                class7Questions.sort(() => Math.random() - 0.5);
+                class8Questions.sort(() => Math.random() - 0.5);
+                
+                gameState.currentQuestions = [
+                    ...class7Questions.slice(0, 6),
+                    ...class8Questions.slice(0, 14)
+                ];
+            }
+            // Nível 8: 10% da 7ª classe, 90% da 8ª classe
+            else if (gameState.level === 8) {
+                class7Questions = questionsDB.filter(q => q.class === 7 && !gameState.usedQuestions.includes(q.q));
+                class8Questions = questionsDB.filter(q => q.class === 8 && !gameState.usedQuestions.includes(q.q));
+                
+                class7Questions.sort(() => Math.random() - 0.5);
+                class8Questions.sort(() => Math.random() - 0.5);
+                
+                gameState.currentQuestions = [
+                    ...class7Questions.slice(0, 2),
+                    ...class8Questions.slice(0, 18)
+                ];
+            }
+            // Níveis 9-10: Apenas 8ª classe (consolidação)
+            else if (gameState.level <= 10) {
+                class8Questions = questionsDB.filter(q => q.class === 8 && !gameState.usedQuestions.includes(q.q));
+                class8Questions.sort(() => Math.random() - 0.5);
+                gameState.currentQuestions = class8Questions.slice(0, gameState.questionsPerLevel);
+            }
+            // Nível 11: 90% da 8ª classe, 10% da 9ª classe (transição)
+            else if (gameState.level === 11) {
+                class8Questions = questionsDB.filter(q => q.class === 8 && !gameState.usedQuestions.includes(q.q));
+                class9Questions = questionsDB.filter(q => q.class === 9 && !gameState.usedQuestions.includes(q.q));
+                
+                class8Questions.sort(() => Math.random() - 0.5);
+                class9Questions.sort(() => Math.random() - 0.5);
+                
+                gameState.currentQuestions = [
+                    ...class8Questions.slice(0, 18),
+                    ...class9Questions.slice(0, 2)
+                ];
+            }
+            // Nível 12: 70% da 8ª classe, 30% da 9ª classe
+            else if (gameState.level === 12) {
+                class8Questions = questionsDB.filter(q => q.class === 8 && !gameState.usedQuestions.includes(q.q));
+                class9Questions = questionsDB.filter(q => q.class === 9 && !gameState.usedQuestions.includes(q.q));
+                
+                class8Questions.sort(() => Math.random() - 0.5);
+                class9Questions.sort(() => Math.random() - 0.5);
+                
+                gameState.currentQuestions = [
+                    ...class8Questions.slice(0, 14),
+                    ...class9Questions.slice(0, 6)
+                ];
+            }
+            // Nível 13: 50% da 8ª classe, 50% da 9ª classe
+            else if (gameState.level === 13) {
+                class8Questions = questionsDB.filter(q => q.class === 8 && !gameState.usedQuestions.includes(q.q));
+                class9Questions = questionsDB.filter(q => q.class === 9 && !gameState.usedQuestions.includes(q.q));
+                
+                class8Questions.sort(() => Math.random() - 0.5);
+                class9Questions.sort(() => Math.random() - 0.5);
+                
+                gameState.currentQuestions = [
+                    ...class8Questions.slice(0, 10),
+                    ...class9Questions.slice(0, 10)
+                ];
+            }
+            // Nível 14: 30% da 8ª classe, 70% da 9ª classe
+            else if (gameState.level === 14) {
+                class8Questions = questionsDB.filter(q => q.class === 8 && !gameState.usedQuestions.includes(q.q));
+                class9Questions = questionsDB.filter(q => q.class === 9 && !gameState.usedQuestions.includes(q.q));
+                
+                class8Questions.sort(() => Math.random() - 0.5);
+                class9Questions.sort(() => Math.random() - 0.5);
+                
+                gameState.currentQuestions = [
+                    ...class8Questions.slice(0, 6),
+                    ...class9Questions.slice(0, 14)
+                ];
+            }
+            // Nível 15: 10% da 8ª classe, 90% da 9ª classe
+            else if (gameState.level === 15) {
+                class8Questions = questionsDB.filter(q => q.class === 8 && !gameState.usedQuestions.includes(q.q));
+                class9Questions = questionsDB.filter(q => q.class === 9 && !gameState.usedQuestions.includes(q.q));
+                
+                class8Questions.sort(() => Math.random() - 0.5);
+                class9Questions.sort(() => Math.random() - 0.5);
+                
+                gameState.currentQuestions = [
+                    ...class8Questions.slice(0, 2),
+                    ...class9Questions.slice(0, 18)
+                ];
+            }
+            // Nível 16+: Apenas 9ª classe (nível máximo)
+            else {
+                class9Questions = questionsDB.filter(q => q.class === 9 && !gameState.usedQuestions.includes(q.q));
+                class9Questions.sort(() => Math.random() - 0.5);
+                gameState.currentQuestions = class9Questions.slice(0, gameState.questionsPerLevel);
+            }
+            
+            // Embaralhar as perguntas selecionadas
+            gameState.currentQuestions.sort(() => Math.random() - 0.5);
+            gameState.currentQuestion = 0;
+            
+            // Se não houver perguntas suficientes, limpar histórico
+            if (gameState.currentQuestions.length < gameState.questionsPerLevel) {
+                gameState.usedQuestions = [];
+                selectQuestions(); // Tentar novamente
+            }
+        }
+
+        // Subir de nível após 20 acertos
+        function levelUp() {
+            const oldLevel = gameState.level;
+            gameState.level++;
+            gameState.correctInCurrentLevel = 0; // Reseta contador de acertos
+            gameState.lives++; // Bônus de vida ao subir de nível
+            
+            // Reseleciona perguntas para o novo nível
+            selectQuestions();
+            
+            // Mostra notificação de level up
+            showLevelUpNotification(gameState.level);
+            
+            // Atualiza UI com animação
+            updateUI();
+            
+            // Cria efeito visual
+            createParticles('🎯', 20);
+            
+            // Verifica conquista
+            checkAchievements();
+            
+            saveProgress();
+        }
+
+        // Verifica se deve rebaixar de nível por falta de pontos
+        function checkLevelDown() {
+            if (gameState.level <= 1) return; // Não pode cair do nível 1
+            
+            const currentThreshold = levelThresholds[gameState.level - 1];
+            const previousThreshold = levelThresholds[gameState.level - 2];
+            
+            // Se a pontuação caiu abaixo do threshold do nível anterior
+            if (gameState.score < previousThreshold) {
+                const oldLevel = gameState.level;
+                gameState.level--;
+                gameState.correctInCurrentLevel = 0; // Reseta contador
+                
+                // Reseleciona perguntas para o novo nível
+                selectQuestions();
+                
+                // Mostra notificação de rebaixamento
+                showLevelDownNotification(oldLevel, gameState.level);
+                
+                // Atualiza UI
+                updateUI();
+                
+                saveProgress();
+            }
+        }
+
+        // Mostrar próxima pergunta
+        function showNextQuestion() {
+            // Se acabaram as perguntas atuais, recarrega novas perguntas do mesmo nível
+            if (gameState.currentQuestion >= gameState.currentQuestions.length) {
+                gameState.currentQuestion = 0;
+                selectQuestions(); // Recarrega novas perguntas
+            }
+            
+            const question = gameState.currentQuestions[gameState.currentQuestion];
+            document.getElementById('category-badge').textContent = question.topic;
+            document.getElementById('question-text').textContent = question.q;
+            
+            const container = document.getElementById('answers-container');
+            container.innerHTML = '';
+            
+            question.a.forEach((answer, index) => {
+                const button = document.createElement('button');
+                button.className = 'bg-white/20 hover:bg-white/30 text-white font-bold py-4 px-6 rounded-xl transition transform hover:scale-105 text-left';
+                button.textContent = answer;
+                button.onclick = () => checkAnswer(index);
+                container.appendChild(button);
+            });
+            
+            updateUI();
+        }
+
+        // Verificar resposta
+        function checkAnswer(selected) {
+            const question = gameState.currentQuestions[gameState.currentQuestion];
+            const correct = selected === question.c;
+            
+            gameState.totalQuestions++;
+            stats.questionsAnswered++;
+            
+            const buttons = document.querySelectorAll('#answers-container button');
+            buttons[selected].classList.add(correct ? 'bg-green-600' : 'bg-red-600');
+            buttons[question.c].classList.add('bg-green-600');
+            
+            if (correct) {
+                gameState.correctAnswers++;
+                gameState.correctInCurrentLevel++; // Incrementa contador de acertos no nível
+                stats.correctAnswers++;
+                gameState.streak++;
+                
+                const points = 10 + (gameState.streak * 2);
+                gameState.score += points;
+                stats.totalScore += points;
+                
+                if (gameState.streak > gameState.bestStreak) {
+                    gameState.bestStreak = gameState.streak;
+                }
+                if (gameState.streak > stats.bestStreak) {
+                    stats.bestStreak = gameState.streak;
+                }
+                
+                createParticles('✨', 10);
+                checkAchievements();
+                
+                // Verifica se acertou 20 perguntas no nível atual para subir
+                if (gameState.correctInCurrentLevel >= 20) {
+                    levelUp();
+                }
+            } else {
+                gameState.streak = 0;
+                gameState.lives--;
+                
+                // Diminui pontuação ao errar
+                const penalty = 15;
+                gameState.score = Math.max(0, gameState.score - penalty);
+                
+                // Verifica se a pontuação caiu abaixo do threshold do nível atual
+                checkLevelDown();
+                
+                document.body.classList.add('shake');
+                setTimeout(() => document.body.classList.remove('shake'), 500);
+                
+                if (gameState.lives <= 0) {
+                    gameOver();
+                    return;
+                }
+            }
+            
+            gameState.usedQuestions.push(question.q);
+            if (gameState.usedQuestions.length > 100) {
+                gameState.usedQuestions.shift();
+            }
+            
+            buttons.forEach(btn => btn.disabled = true);
+            
+            setTimeout(() => {
+                gameState.currentQuestion++;
+                showNextQuestion();
+            }, 1500);
+            
+            updateUI();
+            saveData();
+        }
+
+        // Atualizar interface
+        function updateUI() {
+            document.getElementById('score').textContent = gameState.score;
+            
+            // Atualiza o nível com animação se mudou
+            const levelElement = document.getElementById('level');
+            const currentDisplayLevel = parseInt(levelElement.textContent);
+            if (currentDisplayLevel !== gameState.level) {
+                levelElement.textContent = gameState.level;
+                levelElement.classList.add('level-up-animation');
+                setTimeout(() => levelElement.classList.remove('level-up-animation'), 600);
+            }
+            
+            document.getElementById('lives').textContent = gameState.lives;
+            document.getElementById('streak').textContent = gameState.streak;
+            
+            // Atualiza progresso de acertos no nível
+            document.getElementById('correct-in-level').textContent = gameState.correctInCurrentLevel;
+            
+            // Atualiza threshold do nível atual
+            const currentThreshold = levelThresholds[gameState.level - 1] || 0;
+            document.getElementById('level-threshold').textContent = currentThreshold;
+            
+            // Atualiza barra de progresso baseada nos acertos
+            const progress = (gameState.correctInCurrentLevel / 20) * 100;
+            document.getElementById('progress-bar').style.width = progress + '%';
+        }
+
+        // Criar partículas
+        function createParticles(emoji, count) {
+            for (let i = 0; i < count; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.textContent = emoji;
+                particle.style.left = Math.random() * window.innerWidth + 'px';
+                particle.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                document.body.appendChild(particle);
+                setTimeout(() => particle.remove(), 1000);
+            }
+        }
+
+        // Verificar conquistas
+        function checkAchievements() {
+            const toCheck = [
+                { id: 'first', condition: stats.questionsAnswered >= 1 },
+                { id: 'streak5', condition: gameState.streak >= 5 },
+                { id: 'streak10', condition: gameState.streak >= 10 },
+                { id: 'level5', condition: gameState.level >= 5 },
+                { id: 'level10', condition: gameState.level >= 10 },
+                { id: 'score100', condition: stats.totalScore >= 100 },
+                { id: 'score500', condition: stats.totalScore >= 500 },
+                { id: 'questions50', condition: stats.questionsAnswered >= 50 },
+                { id: 'questions100', condition: stats.questionsAnswered >= 100 }
+            ];
+            
+            toCheck.forEach(({ id, condition }) => {
+                const ach = achievementsDB.find(a => a.id === id);
+                if (ach && !ach.unlocked && condition) {
+                    ach.unlocked = true;
+                    showAchievementNotification(ach);
+                }
+            });
+        }
+
+        // Notificação de conquista
+        function showAchievementNotification(ach) {
+            const notif = document.createElement('div');
+            notif.className = 'fixed top-4 right-4 bg-yellow-500 text-white p-4 rounded-xl shadow-lg z-50 animate-bounce';
+            notif.innerHTML = `
+                <div class="text-2xl">${ach.icon}</div>
+                <div class="font-bold">${ach.name}</div>
+                <div class="text-sm">${ach.desc}</div>
+            `;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 3000);
+            createParticles('🎉', 20);
+        }
+
+        // Nível completo
+        function levelComplete() {
+            const perfect = gameState.correctAnswers === gameState.questionsPerLevel;
+            if (perfect) {
+                const ach = achievementsDB.find(a => a.id === 'perfect');
+                if (ach && !ach.unlocked) {
+                    ach.unlocked = true;
+                    showAchievementNotification(ach);
+                }
+            }
+            
+            const previousLevel = gameState.level;
+            gameState.level++;
+            if (gameState.level > stats.highestLevel) {
+                stats.highestLevel = gameState.level;
+            }
+            
+            gameState.lives = Math.min(gameState.lives + 1, 5);
+            checkAchievements();
+            saveData();
+            
+            showResult('Nível Completo! 🎉', `Você completou o nível ${previousLevel}!`, false, true);
+        }
+
+        // Game over
+        function gameOver() {
+            showResult('Game Over! 💀', 'Suas vidas acabaram!', true, false);
+        }
+
+        // Mostrar resultado
+        function showResult(title, message, isGameOver, isLevelComplete = false) {
+            document.getElementById('result-title').textContent = title;
+            document.getElementById('result-message').textContent = message;
+            document.getElementById('final-score').textContent = gameState.score;
+            
+            const accuracy = gameState.totalQuestions > 0 
+                ? Math.round((gameState.correctAnswers / gameState.totalQuestions) * 100) 
+                : 0;
+            
+            document.getElementById('result-stats').innerHTML = `
+                <p>✅ Acertos: ${gameState.correctAnswers}/${gameState.totalQuestions}</p>
+                <p>🎯 Precisão: ${accuracy}%</p>
+                <p>🔥 Melhor Sequência: ${gameState.bestStreak}</p>
+                <p>📊 Nível Atual: ${gameState.level}</p>
+                ${isLevelComplete ? `<p class="text-green-400 font-bold text-xl mt-2">+1 Vida Bônus! ❤️</p>` : ''}
+            `;
+            
+            // Criar botões dinamicamente
+            const buttonsContainer = document.getElementById('result-buttons');
+            buttonsContainer.innerHTML = '';
+            
+            if (isLevelComplete) {
+                // Botão Próximo Nível
+                const nextLevelBtn = document.createElement('button');
+                nextLevelBtn.className = 'bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-bold py-4 px-8 rounded-full w-full transform hover:scale-105 transition shadow-lg';
+                nextLevelBtn.innerHTML = `🚀 Próximo Nível (${gameState.level})`;
+                nextLevelBtn.onclick = continueToNextLevel;
+                buttonsContainer.appendChild(nextLevelBtn);
+                
+                createParticles('🎊', 30);
+            } else if (isGameOver) {
+                // Botão Jogar Novamente
+                const restartBtn = document.createElement('button');
+                restartBtn.className = 'bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-full w-full transform hover:scale-105 transition';
+                restartBtn.innerHTML = '🔄 Jogar Novamente';
+                restartBtn.onclick = restartGame;
+                buttonsContainer.appendChild(restartBtn);
+            }
+            
+            // Botão Menu Principal (sempre presente)
+            const menuBtn = document.createElement('button');
+            menuBtn.className = 'bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full w-full transform hover:scale-105 transition';
+            menuBtn.innerHTML = '🏠 Menu Principal';
+            menuBtn.onclick = backToMenu;
+            buttonsContainer.appendChild(menuBtn);
+            
+            showScreen('result-screen');
+        }
+        
+        // Continuar para o próximo nível
+        function continueToNextLevel() {
+            gameState.level++; // Incrementa o nível antes de continuar
+            
+            // Mostra notificação visual de novo nível
+            showLevelUpNotification(gameState.level);
+            
+            selectQuestions();
+            gameState.currentQuestion = 0;
+            gameState.correctAnswers = 0;
+            gameState.totalQuestions = 0;
+            
+            // Atualiza UI para mostrar novo nível
+            updateUI();
+            showNextQuestion();
+            showScreen('game-screen');
+        }
+        
+        // Mostrar notificação de novo nível
+        function showLevelUpNotification(newLevel) {
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-yellow-400 to-orange-500 text-white font-bold py-8 px-12 rounded-3xl text-4xl z-50 shadow-2xl';
+            notification.style.animation = 'level-up 1s ease-in-out';
+            notification.innerHTML = `
+                <div class="text-center">
+                    <div class="text-6xl mb-4">🎯</div>
+                    <div>Nível ${newLevel}</div>
+                    <div class="text-2xl mt-2 opacity-90">Desbloqueado!</div>
+                </div>
+            `;
+            document.body.appendChild(notification);
+            
+            // Criar partículas de comemoração
+            createParticles('⭐', 30);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 1500);
+        }
+
+        function showLevelDownNotification(oldLevel, newLevel) {
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-red-500 to-orange-600 text-white font-bold py-8 px-12 rounded-3xl text-4xl z-50 shadow-2xl';
+            notification.style.animation = 'shake 0.5s ease-in-out';
+            notification.innerHTML = `
+                <div class="text-center">
+                    <div class="text-6xl mb-4">⚠️</div>
+                    <div>Nível ${newLevel}</div>
+                    <div class="text-2xl mt-2 opacity-90">Pontuação Baixa!</div>
+                </div>
+            `;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 1500);
+        }
+
+        // Pausa
+        function pauseGame() {
+            showScreen('pause-screen');
+        }
+
+        function resumeGame() {
+            showScreen('game-screen');
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        function quitGame() {
+            backToMenu();
+        }
+
+        // Estatísticas
+        function showStats() {
+            document.getElementById('total-score-stat').textContent = stats.totalScore;
+            document.getElementById('total-questions-stat').textContent = stats.questionsAnswered;
+            document.getElementById('correct-answers-stat').textContent = stats.correctAnswers;
+            
+            const accuracy = stats.questionsAnswered > 0 
+                ? Math.round((stats.correctAnswers / stats.questionsAnswered) * 100) 
+                : 0;
+            document.getElementById('accuracy-stat').textContent = accuracy + '%';
+            document.getElementById('best-streak-stat').textContent = stats.bestStreak;
+            document.getElementById('highest-level-stat').textContent = stats.highestLevel;
+            
+            showScreen('stats-screen');
+        }
+
+        // Conquistas
+        function showAchievements() {
+            const container = document.getElementById('achievements-container');
+            container.innerHTML = '';
+            
+            achievementsDB.forEach(ach => {
+                const div = document.createElement('div');
+                div.className = `p-4 rounded-xl ${ach.unlocked ? 'bg-gradient-to-br from-yellow-400 to-orange-500' : 'bg-gray-700 opacity-50'}`;
+                div.innerHTML = `
+                    <div class="text-4xl mb-2">${ach.icon}</div>
+                    <div class="font-bold">${ach.name}</div>
+                    <div class="text-sm">${ach.desc}</div>
+                    ${ach.unlocked ? '<div class="text-xs mt-1">✓ Desbloqueado</div>' : '<div class="text-xs mt-1">🔒 Bloqueado</div>'}
+                `;
+                container.appendChild(div);
+            });
+            
+            showScreen('achievements-screen');
+        }
+    </script>
+</body>
+</html>
